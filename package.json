@@ -1,0 +1,48 @@
+{
+    "name": "@obusk/stryket",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite build && vite preview",
+        "deploy": "vite build && wrangler deploy",
+        "types": "wrangler types",
+        "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
+        "test": "vitest run",
+        "lint": "oxlint src",
+        "fmt": "oxfmt",
+        "fmt:check": "oxfmt --check"
+    },
+    "dependencies": {
+        "@solidjs/router": "^2.0.1",
+        "@solidjs/web": "^2.0.6",
+        "solid-js": "^2.0.6"
+    },
+    "devDependencies": {
+        "@cloudflare/vite-plugin": "^1.72.0",
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@types/node": "^26.6.12",
+        "eslint-plugin-solid": "~0.20.1",
+        "lefthook": "^2.3.3",
+        "oxfmt": "~0.84.0",
+        "oxlint": "~1.99.0",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.5",
+        "vitest": "^5.1.2",
+        "wrangler": "^4.170.0"
+    },
+    "devEngines": {
+        "packageManager": {
+            "name": "pnpm",
+            "version": "12.30.1",
+            "onFail": "download"
+        },
+        "runtime": {
+            "name": "node",
+            "version": "26.15.1",
+            "onFail": "download"
+        }
+    },
+    "packageManager": "pnpm@12.30.1"
+}

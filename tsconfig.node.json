@@ -1,0 +1,20 @@
+// Config files that run in Node, not in the browser or the Worker.
+{
+    "files": ["vite.config.ts", "vitest.config.ts", "oxlint.config.ts"],
+    "compilerOptions": {
+        // General
+        "target": "ESNext",
+        "lib": ["ESNext"],
+        "types": ["node"],
+
+        // Modules
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "verbatimModuleSyntax": true,
+        "noEmit": true,
+
+        // Type Checking & Safety
+        "strict": true,
+        "skipLibCheck": true
+    }
+}
