@@ -3,8 +3,8 @@ import type { AddressInfo } from "node:net";
 
 import response from "../src/round/fixtures/stryktipset-4985.json" with { type: "json" };
 
-/** The round in the saved answer. */
-export const WEEK_52 = { number: 4985, closesAt: "2026-12-26T15:59:00+01:00" };
+/** A round that stays open: the app uses the real clock, so its deadline is far away. */
+export const WEEK_52 = { number: 4985, closesAt: "2099-12-26T15:59:00+01:00" };
 
 /** Stands in for Svenska Spel's API. No round is open until a test says so. */
 export class FakeSvenskaSpel {

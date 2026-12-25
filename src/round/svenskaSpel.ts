@@ -1,7 +1,7 @@
 import type { Game, Match, Round, Sign } from "./round";
 
-/** How long an answer is reused, so that a busy evening is still only a few calls. */
-const CACHE_SECONDS = 60;
+/** How long an answer is reused at most, so that a busy evening is still only a few calls. */
+const MAX_CACHE_SECONDS = 60;
 
 /** The fields we use from Svenska Spel's undocumented draws endpoint. */
 interface DrawsResponse {
@@ -49,18 +49,32 @@ export async function fetchCurrentRound(baseUrl: string, game: Game): Promise<Ro
 
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Svenska Spel answered ${response.status} for ${game}`);
-    const round = parseCurrentRound(game, await response.json<DrawsResponse>());
+    const draws = await response.json<DrawsResponse>();
+    const now = new Date();
+    const round = parseCurrentRound(game, draws, now);
     await cache.put(
         url,
-        Response.json(round, { headers: { "Cache-Control": `max-age=${CACHE_SECONDS}` } }),
+        Response.json(round, {
+            headers: { "Cache-Control": `max-age=${cacheSeconds(round, now)}` },
+        }),
     );
     return round;
 }
 
-/** The round open for betting, the one that closes first if there are several, or null. */
-export function parseCurrentRound(game: Game, { draws }: DrawsResponse): Round | null {
+/** Never past the deadline, so that a cached round is always still open. */
+function cacheSeconds(round: Round | null, now: Date): number {
+    if (!round) return MAX_CACHE_SECONDS;
+    const secondsLeft = Math.floor((Date.parse(round.closesAt) - now.getTime()) / 1000);
+    return Math.min(MAX_CACHE_SECONDS, secondsLeft);
+}
+
+/**
+ * The round open for betting at `now`, the one that closes first if there are several, or
+ * null. The deadline decides together with Svenska Spel's own state, which may lag behind.
+ */
+export function parseCurrentRound(game: Game, { draws }: DrawsResponse, now: Date): Round | null {
     const [draw] = draws
-        .filter((d) => d.drawState === "Open")
+        .filter((d) => d.drawState === "Open" && Date.parse(d.regCloseTime) > now.getTime())
         .sort((a, b) => Date.parse(a.regCloseTime) - Date.parse(b.regCloseTime));
     if (!draw) return null;
     return {

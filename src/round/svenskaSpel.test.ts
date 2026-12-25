@@ -3,8 +3,11 @@ import { expect, test } from "vitest";
 import response from "./fixtures/stryktipset-4985.json";
 import { parseCurrentRound } from "./svenskaSpel";
 
+/** The day before the saved round closes. */
+const NOW = new Date("2026-12-25T12:00:00+01:00");
+
 test("reads the open round from a real response", () => {
-    const round = parseCurrentRound("stryktipset", response);
+    const round = parseCurrentRound("stryktipset", response, NOW);
 
     expect(round).toMatchObject({
         game: "stryktipset",
@@ -29,9 +32,12 @@ test("reads the open round from a real response", () => {
 test("leaves out odds and Svenska folket until they are published", () => {
     const [draw] = response.draws;
     const [event] = draw.drawEvents;
-    const round = parseCurrentRound("stryktipset", {
-        draws: [{ ...draw, drawEvents: [{ ...event, odds: null, svenskaFolket: null }] }],
-    });
+    const unpublished = { ...event, odds: null, svenskaFolket: null };
+    const round = parseCurrentRound(
+        "stryktipset",
+        { draws: [{ ...draw, drawEvents: [unpublished] }] },
+        NOW,
+    );
 
     expect(round?.matches[0]).toMatchObject({ home: "Newcastle", away: "Manchester City" });
     expect(round?.matches[0].odds).toBeUndefined();
@@ -42,15 +48,24 @@ test("reads the round that closes first when several are open", () => {
     const [draw] = response.draws;
     const later = { ...draw, drawNumber: 4986, regCloseTime: "2027-01-02T15:59:00+01:00" };
 
-    expect(parseCurrentRound("stryktipset", { draws: [later, draw] })?.number).toBe(4985);
-    expect(parseCurrentRound("stryktipset", { draws: [draw, later] })?.number).toBe(4985);
+    expect(parseCurrentRound("stryktipset", { draws: [later, draw] }, NOW)?.number).toBe(4985);
+    expect(parseCurrentRound("stryktipset", { draws: [draw, later] }, NOW)?.number).toBe(4985);
 });
 
 test("has no current round when nothing is open", () => {
     const [draw] = response.draws;
 
-    expect(parseCurrentRound("stryktipset", { draws: [] })).toBeNull();
+    expect(parseCurrentRound("stryktipset", { draws: [] }, NOW)).toBeNull();
     expect(
-        parseCurrentRound("stryktipset", { draws: [{ ...draw, drawState: "Finalized" }] }),
+        parseCurrentRound("stryktipset", { draws: [{ ...draw, drawState: "Finalized" }] }, NOW),
     ).toBeNull();
+});
+
+test("leaves out a round from its deadline on, even if it is still marked as open", () => {
+    const [draw] = response.draws;
+    const next = { ...draw, drawNumber: 4986, regCloseTime: "2027-01-02T15:59:00+01:00" };
+    const deadline = new Date("2026-12-26T15:59:00+01:00");
+
+    expect(parseCurrentRound("stryktipset", { draws: [draw] }, deadline)).toBeNull();
+    expect(parseCurrentRound("stryktipset", { draws: [draw, next] }, deadline)?.number).toBe(4986);
 });

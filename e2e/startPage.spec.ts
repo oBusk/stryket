@@ -43,7 +43,7 @@ test("asks Svenska Spel once for visitors who come close together", async ({
 });
 
 test("shows the round that closes first when several are open", async ({ page, svenskaSpel }) => {
-    svenskaSpel.openRounds({ number: 4986, closesAt: "2027-01-02T15:59:00+01:00" }, WEEK_52);
+    svenskaSpel.openRounds({ number: 4986, closesAt: "2100-01-02T15:59:00+01:00" }, WEEK_52);
 
     await page.goto("/");
 
@@ -64,4 +64,23 @@ test("is hidden from search engines", async ({ page }) => {
     await page.goto("/");
 
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+});
+
+test("stops showing a round at its deadline, though the answer was just cached", async ({
+    page,
+    svenskaSpel,
+}) => {
+    const closesAt = new Date(Date.now() + 5_000).toISOString();
+    svenskaSpel.openRounds({ number: 4985, closesAt });
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Stryktipset v" })).toBeVisible();
+
+    // The timeout is well below how long an answer is normally cached.
+    await expect(async () => {
+        await page.reload();
+        await expect(page.getByText("Nästa omgång har inte öppnat än.")).toBeVisible({
+            timeout: 1_000,
+        });
+    }).toPass({ timeout: 15_000 });
 });
