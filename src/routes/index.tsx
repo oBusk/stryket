@@ -1,7 +1,7 @@
 import { createRouter, defineRoute } from "@solidjs/router";
 
-import { NotFoundPage } from "./routes/NotFoundPage";
-import { StartPage } from "./routes/StartPage";
+import { NotFoundPage } from "./NotFoundPage";
+import { StartPage } from "./StartPage";
 
 export const Router = createRouter({
     routes: [
