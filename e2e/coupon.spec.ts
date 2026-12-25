@@ -81,6 +81,25 @@ test("creates nothing once the round has closed, and says so", async ({ page, sv
     await expect(page).toHaveURL("/");
 });
 
+test("shows the next round instead of creating a coupon for it unseen", async ({
+    page,
+    svenskaSpel,
+}) => {
+    const closing = { number: 4984, closesAt: new Date(Date.now() + 5_000).toISOString() };
+    svenskaSpel.openRounds(closing, WEEK_52);
+    await page.goto("/");
+    await expect(page.locator("time")).toHaveAttribute("datetime", closing.closesAt);
+
+    await page.waitForTimeout(Date.parse(closing.closesAt) - Date.now());
+    await page.getByRole("button", { name: "Skapa kupong" }).click();
+
+    await expect(page.locator("time")).toHaveAttribute("datetime", WEEK_52.closesAt);
+    await expect(page).toHaveURL("/");
+
+    await page.getByRole("button", { name: "Skapa kupong" }).click();
+    await expect(page).toHaveURL(/\/kupong\//);
+});
+
 test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds(WEEK_52);
 
@@ -155,7 +174,7 @@ test("a coupon keeps its round after Svenska Spel has moved on to the next", asy
     const startPage = await browser.newPage({ baseURL });
     await expect(async () => {
         await startPage.goto("/");
-        await expect(startPage.getByText("Stänger lördag 26 december")).toBeVisible({
+        await expect(startPage.locator("time")).toHaveAttribute("datetime", WEEK_52.closesAt, {
             timeout: 1_000,
         });
     }).toPass({ timeout: 15_000 });

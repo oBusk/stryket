@@ -15,14 +15,14 @@ export default function CurrentRound() {
                 <>
                     <h2 class="text-2xl font-bold">{roundName(open())}</h2>
                     <Deadline closesAt={open().closesAt} />
-                    <CreateCouponButton />
+                    <CreateCouponButton roundNumber={open().number} />
                 </>
             )}
         </Show>
     );
 }
 
-function CreateCouponButton() {
+function CreateCouponButton(props: { roundNumber: number }) {
     const navigate = useNavigate();
     // Stays true until the coupon is on screen, so that a double tap creates only one.
     const [creating, setCreating] = createSignal(false);
@@ -31,12 +31,12 @@ function CreateCouponButton() {
         setCreating(true);
         let id: string | null = null;
         try {
-            id = await createCoupon();
+            id = await createCoupon(props.roundNumber);
         } finally {
             if (!id) setCreating(false);
         }
         if (id) navigate(`/kupong/${id}`);
-        // The round has closed since the page was loaded, so show what is open now.
+        // The round on screen is no longer the current one, so show the one that is.
         else revalidate(currentRoundQuery.key);
     }
 
