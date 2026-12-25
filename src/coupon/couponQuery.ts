@@ -78,9 +78,20 @@ function changed<T>(answer: T): T {
 /** Gives a state to everything that reads `couponStateQuery`, unless they have a newer one. */
 function showState(id: string, state: CouponState): void {
     const key = couponStateQuery.keyFor(id);
-    const shown: CouponState | undefined = query.get(key);
-    if (shown && shown.version >= state.version) return;
+    const cached = cachedState(key);
+    // Without a cached state nobody is reading it, and the next reader asks the server.
+    if (!cached || cached.version >= state.version) return;
     query.set(key, state);
     // Not forced, so readers take the state above instead of asking the server.
     revalidate(key, false);
+}
+
+function cachedState(key: string): CouponState | undefined {
+    try {
+        return query.get(key);
+    } catch {
+        // The router throws for a key it has no entry for, and it removes entries that
+        // haven't been read for a few minutes.
+        return undefined;
+    }
 }

@@ -219,3 +219,25 @@ test("says that a pick isn't saved also after leaving the coupon", async ({ page
     await expect(page.getByRole("alert")).toContainText("Inte sparat");
     await expectSigns(page, NEWCASTLE, "1");
 });
+
+test("a pick that is saved long after leaving the coupon counts as saved", async ({ page }) => {
+    await page.clock.install();
+    await createCoupon(page);
+    await join(page, "Åsa");
+    const saves = await holdSaves(page);
+    await signButton(page, NEWCASTLE, "1").click();
+    await expect.poll(saves.sent).toBe(1);
+    await page.goBack();
+    await expect(page.getByRole("button", { name: "Skapa kupong" })).toBeVisible();
+
+    // The router forgets what nobody reads. It checks every five minutes.
+    await page.clock.fastForward("06:00");
+    const saved = page.waitForResponse((response) => response.request().method() === "POST");
+    saves.release();
+    await (await saved).finished();
+    await page.goForward();
+
+    await expectSigns(page, NEWCASTLE, "1");
+    await expectSaved(page);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+});
