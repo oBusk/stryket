@@ -3,8 +3,17 @@ import type { AddressInfo } from "node:net";
 
 import response from "../src/round/fixtures/stryktipset-4985.json" with { type: "json" };
 
+const [draw] = response.draws;
+
 /** A round that stays open: the app uses the real clock, so its deadline is far away. */
 export const WEEK_52 = { number: 4985, closesAt: "2099-12-26T15:59:00+01:00" };
+
+interface FakeRound {
+    number: number;
+    closesAt: string;
+    /** Whether odds and Svenska folket are published yet. They are unless this is false. */
+    published?: boolean;
+}
 
 /** Stands in for Svenska Spel's API. No round is open until a test says so. */
 export class FakeSvenskaSpel {
@@ -29,11 +38,14 @@ export class FakeSvenskaSpel {
     }
 
     /** Opens these rounds and no others. The rest of each round is from a real answer. */
-    openRounds(...rounds: { number: number; closesAt: string }[]): void {
-        this.#draws = rounds.map(({ number, closesAt }) => ({
-            ...response.draws[0],
+    openRounds(...rounds: FakeRound[]): void {
+        this.#draws = rounds.map(({ number, closesAt, published = true }) => ({
+            ...draw,
             drawNumber: number,
             regCloseTime: closesAt,
+            drawEvents: published
+                ? draw.drawEvents
+                : draw.drawEvents.map((e) => ({ ...e, odds: null, svenskaFolket: null })),
         }));
     }
 

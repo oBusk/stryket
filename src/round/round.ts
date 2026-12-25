@@ -1,8 +1,9 @@
 /** The games we support, by Svenska Spel's id, with the name people know them by. */
-export const GAME_NAMES = { stryktipset: "Stryktipset" } as const;
+const GAME_NAMES = { stryktipset: "Stryktipset" } as const;
 export type Game = keyof typeof GAME_NAMES;
 
-export type Sign = "1" | "X" | "2";
+export const SIGNS = ["1", "X", "2"] as const;
+export type Sign = (typeof SIGNS)[number];
 
 /** Svenska Spel's numbered set of matches for one game, open for betting until `closesAt`. */
 export interface Round {
@@ -27,4 +28,9 @@ export interface Match {
     odds?: Record<Sign, number>;
     /** Percent of all bets placed on each sign. Missing until Svenska Spel publishes it. */
     svenskaFolket?: Record<Sign, number>;
+}
+
+/** What people call the round, like "Stryktipset v 52". */
+export function roundName({ game, week }: Round): string {
+    return `${GAME_NAMES[game]} v ${week}`;
 }

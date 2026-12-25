@@ -1,38 +1,53 @@
-import { createMemo, Show } from "solid-js";
+import { revalidate, useNavigate } from "@solidjs/router";
+import { createMemo, createSignal, Show } from "solid-js";
 
-import { GAME_NAMES } from "../round/round";
+import { createCoupon } from "../coupon/couponQuery";
+import { Deadline } from "../round/Deadline";
+import { roundName } from "../round/round";
 import { currentRoundQuery } from "../round/roundQuery";
 
-const deadlineFormat = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Stockholm",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-});
-
-/** Like "lördag 26 december kl. 15.59". */
-function formatDeadline(closesAt: string): string {
-    return deadlineFormat.format(new Date(closesAt)).replace(":", ".");
-}
-
-export default function CurrentRound() {
+export function CurrentRound() {
     const round = createMemo(() => currentRoundQuery());
 
     return (
         <Show when={round()} fallback={<p>Nästa omgång har inte öppnat än.</p>}>
             {(open) => (
                 <>
-                    <h2 class="text-2xl font-bold">
-                        {GAME_NAMES[open().game]} v {open().week}
-                    </h2>
-                    <p>
-                        Stänger{" "}
-                        <time datetime={open().closesAt}>{formatDeadline(open().closesAt)}</time>
-                    </p>
+                    <h2 class="text-2xl font-bold">{roundName(open())}</h2>
+                    <Deadline closesAt={open().closesAt} />
+                    <CreateCouponButton roundNumber={open().number} />
                 </>
             )}
         </Show>
+    );
+}
+
+function CreateCouponButton(props: { roundNumber: number }) {
+    const navigate = useNavigate();
+    // Stays true until the coupon is on screen, so that a double tap creates only one.
+    const [creating, setCreating] = createSignal(false);
+
+    async function create() {
+        setCreating(true);
+        let id: string | null = null;
+        try {
+            id = await createCoupon(props.roundNumber);
+        } finally {
+            if (!id) setCreating(false);
+        }
+        if (id) navigate(`/kupong/${id}`);
+        // The round on screen is no longer the current one, so show the one that is.
+        else revalidate(currentRoundQuery.key);
+    }
+
+    return (
+        <button
+            type="button"
+            disabled={creating()}
+            onClick={create}
+            class="mt-4 w-full rounded-lg bg-on-brand p-3 font-semibold text-brand disabled:opacity-60"
+        >
+            Skapa kupong
+        </button>
     );
 }

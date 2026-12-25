@@ -4,6 +4,8 @@
     "main": "./src/worker.ts",
     "compatibility_date": "2026-12-01",
     "observability": { "enabled": true },
+    // Reached through `exports` in the code, so Previews need no binding of their own.
+    "exports": { "Coupon": { "type": "durable-object", "storage": "sqlite" } },
     "routes": [{ "pattern": "stryket.obusk.se", "custom_domain": true }],
     // Serve production and Previews on *.workers.dev
     // https://developers.cloudflare.com/workers/previews/
