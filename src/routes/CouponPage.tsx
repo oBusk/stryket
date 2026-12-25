@@ -1,13 +1,13 @@
-import { createMemo, Errored, Show } from "solid-js";
+import { createMemo, Errored, Loading, Show } from "solid-js";
 
 import { couponRoundQuery } from "../coupon/couponQuery";
 import { Deadline } from "../round/Deadline";
 import { roundName } from "../round/round";
 import { browserOnly } from "./browserOnly";
-import { CouponMatches } from "./CouponMatches";
+import { CouponContent } from "./CouponContent";
 import { ProblemPage } from "./ProblemPage";
 
-const BrowserCouponMatches = browserOnly(CouponMatches);
+const BrowserCouponContent = browserOnly(CouponContent);
 
 export function CouponPage(props: { id: string }) {
     return (
@@ -41,12 +41,19 @@ function Coupon(props: { id: string }) {
                         <h1 class="text-2xl font-bold">{roundName(found())}</h1>
                         <Deadline closesAt={found().closesAt} />
                     </header>
-                    <BrowserCouponMatches
-                        matches={found().matches}
-                        fallback={<p class="mt-4">Hämtar matcherna …</p>}
-                    />
+                    <Loading fallback={<FetchingMatches />}>
+                        <BrowserCouponContent
+                            couponId={props.id}
+                            matches={found().matches}
+                            fallback={<FetchingMatches />}
+                        />
+                    </Loading>
                 </main>
             )}
         </Show>
     );
+}
+
+function FetchingMatches() {
+    return <p class="mt-4">Hämtar matcherna …</p>;
 }

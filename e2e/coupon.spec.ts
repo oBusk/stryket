@@ -1,22 +1,6 @@
-import type { Page } from "@playwright/test";
-
+import { createCoupon, signsOf } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
-
-/** Creates a coupon for the current round, the way a visitor does, and stays on it. */
-async function createCoupon(page: Page): Promise<void> {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Skapa kupong" }).click();
-    await page.waitForURL("/kupong/*");
-}
-
-/** The three signs of a match, in the order 1, X, 2. */
-function signsOf(page: Page, match: string) {
-    return page
-        .getByRole("article")
-        .filter({ has: page.getByRole("heading", { name: match }) })
-        .getByRole("listitem");
-}
 
 test("one tap creates a coupon that anyone with the link can see", async ({
     page,

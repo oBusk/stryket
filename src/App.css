@@ -11,4 +11,5 @@
     --color-line: light-dark(#d5dbe6, #2b3850);
     --color-brand: light-dark(#0b4ea2, #7db4ff);
     --color-on-brand: light-dark(#fff, #0d1524);
+    --color-warning: light-dark(#b3261e, #ffb4ab);
 }
