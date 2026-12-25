@@ -54,7 +54,7 @@ export function CouponMatches(props: {
                                 <button
                                     type="button"
                                     onClick={() => props.picks.retry(match.number)}
-                                    class="rounded-lg border-2 border-warning px-4 py-2"
+                                    class="rounded-lg bg-button px-4 py-2"
                                 >
                                     Försök igen
                                 </button>

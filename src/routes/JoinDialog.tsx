@@ -52,14 +52,24 @@ export function JoinDialog(props: {
                                     type="button"
                                     disabled={joining()}
                                     onClick={() => props.onChoose(participant.id)}
-                                    class="w-full rounded-lg border-2 border-line p-3 text-left font-semibold wrap-anywhere disabled:opacity-60"
+                                    class="flex w-full items-center justify-between gap-2 rounded-lg bg-button p-3 text-left font-semibold wrap-anywhere disabled:opacity-60"
                                 >
                                     {participant.name}
+                                    <svg
+                                        aria-hidden="true"
+                                        viewBox="0 0 24 24"
+                                        class="size-5 shrink-0 fill-none stroke-current stroke-2"
+                                    >
+                                        <path d="m9 5 7 7-7 7" />
+                                    </svg>
                                 </button>
                             </li>
                         )}
                     </For>
                 </ul>
+                <p class="mt-4 flex items-center gap-3 text-sm before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+                    eller
+                </p>
             </Show>
             <form onSubmit={join} class="mt-4">
                 <label class="block">
@@ -82,7 +92,7 @@ export function JoinDialog(props: {
                     <button
                         type="button"
                         onClick={() => dialog.close()}
-                        class="rounded-lg border-2 border-line p-3 font-semibold"
+                        class="rounded-lg bg-button p-3 font-semibold"
                     >
                         Avbryt
                     </button>

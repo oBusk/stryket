@@ -52,7 +52,7 @@ export function CouponContent(props: { couponId: string; matches: Match[] }) {
                             <button
                                 type="button"
                                 onClick={() => setAskingName(true)}
-                                class="rounded-lg border-2 border-line px-4 py-2 font-semibold"
+                                class="rounded-lg bg-button px-4 py-2 font-semibold"
                             >
                                 Byt
                             </button>
