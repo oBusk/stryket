@@ -22,3 +22,14 @@ export async function join(page: Page, name: string): Promise<void> {
     await page.getByRole("button", { name: "Gå med" }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
 }
+
+/** The button for one sign of a match. */
+export function signButton(page: Page, match: string, sign: "1" | "X" | "2") {
+    return signsOf(page, match).getByRole("button", { name: new RegExp(`^${sign}\\b`) });
+}
+
+/** The signs that are chosen for a match, such as "1X". */
+export async function chosenSigns(page: Page, match: string): Promise<string> {
+    const chosen = signsOf(page, match).getByRole("button", { pressed: true });
+    return (await chosen.allInnerTexts()).map((text) => text.trim()[0]).join("");
+}

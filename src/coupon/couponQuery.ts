@@ -5,7 +5,7 @@ import { exports } from "cloudflare:workers";
 import { fetchOpenRound } from "../round/openRound";
 import type { Round } from "../round/round";
 import type { Joined } from "./Coupon";
-import type { CouponState } from "./proposal";
+import type { CouponState, Pick } from "./proposal";
 
 /** The coupon's own copy of its round, or null if there is no such coupon. */
 export const couponRoundQuery = query(async (id: string): Promise<Round | null> => {
@@ -43,6 +43,31 @@ export async function joinCoupon(id: string, name: string): Promise<string> {
 async function sendJoin(id: string, name: string): Promise<Joined> {
     "use server";
     return changed(await exports.Coupon.getByName(id).join(name));
+}
+
+/**
+ * Saves a participant's pick for a match, and returns the first version of the coupon's state
+ * that includes it.
+ */
+export async function savePick(
+    id: string,
+    participantId: string,
+    match: number,
+    pick: Pick,
+): Promise<number> {
+    const state = await sendPick(id, participantId, match, pick);
+    showState(id, state);
+    return state.version;
+}
+
+async function sendPick(
+    id: string,
+    participantId: string,
+    match: number,
+    pick: Pick,
+): Promise<CouponState> {
+    "use server";
+    return changed(await exports.Coupon.getByName(id).setPick(participantId, match, pick));
 }
 
 /** Answers a change with the new state, so the page has no reason to fetch its data again. */

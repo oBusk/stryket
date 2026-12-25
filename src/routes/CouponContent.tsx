@@ -1,8 +1,9 @@
 import { createMemo, createSignal, Show } from "solid-js";
 
 import { couponStateQuery, joinCoupon } from "../coupon/couponQuery";
+import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberParticipant } from "../coupon/rememberedParticipant";
-import type { Match } from "../round/round";
+import type { Match, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
 import { JoinDialog } from "./JoinDialog";
 
@@ -12,6 +13,17 @@ export function CouponContent(props: { couponId: string; matches: Match[] }) {
     const [myId, setMyId] = createSignal(() => rememberedParticipant(props.couponId));
     const me = createMemo(() => state().participants.find(({ id }) => id === myId()));
     const [askingName, setAskingName] = createSignal(false);
+
+    const picks = createPicks({
+        couponId: () => props.couponId,
+        participantId: () => me()?.id,
+        state,
+    });
+
+    function tap(match: number, sign: Sign) {
+        if (me()) picks.toggle(match, sign);
+        else setAskingName(true);
+    }
 
     function becomeParticipant(id: string) {
         rememberParticipant(props.couponId, id);
@@ -48,7 +60,7 @@ export function CouponContent(props: { couponId: string; matches: Match[] }) {
                     )}
                 </Show>
             </div>
-            <CouponMatches matches={props.matches} />
+            <CouponMatches matches={props.matches} picks={picks} onTap={tap} />
             <Show when={askingName()}>
                 <JoinDialog
                     participants={state().participants}

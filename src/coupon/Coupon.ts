@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
-import type { Round } from "../round/round";
-import type { CouponState } from "./proposal";
+import { type Round, SIGNS } from "../round/round";
+import type { CouponState, Pick } from "./proposal";
 
 /** What joining gives: who you are, and the coupon with you on it. */
 export interface Joined {
@@ -38,9 +38,24 @@ export class Coupon extends DurableObject {
         const existing = state.participants.find((p) => sameName(p.name, trimmed));
         if (existing) return { participantId: existing.id, state };
 
-        const participant = { id: crypto.randomUUID(), name: trimmed };
+        const participant = { id: crypto.randomUUID(), name: trimmed, picks: {} };
         state.participants.push(participant);
         return { participantId: participant.id, state: this.#save(state) };
+    }
+
+    /** Replaces the participant's pick for a match, or removes it if `pick` is empty. */
+    setPick(participantId: string, match: number, pick: Pick): CouponState {
+        if (!this.#existingRound().matches.some(({ number }) => number === match))
+            throw new Error("There is no such match in the round");
+        const state = this.getState();
+        const participant = state.participants.find(({ id }) => id === participantId);
+        if (!participant) throw new Error("There is no such participant on the coupon");
+
+        // Leaves out anything that isn't a sign, and puts the rest in order.
+        const signs = SIGNS.filter((sign) => pick.includes(sign));
+        if (signs.length > 0) participant.picks[match] = signs;
+        else delete participant.picks[match];
+        return this.#save(state);
     }
 
     /** Stores a changed state and returns it with its new version. */
