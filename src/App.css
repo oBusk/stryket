@@ -8,7 +8,10 @@
 @theme {
     --color-page: light-dark(#fff, #0d1524);
     --color-ink: light-dark(#14213d, #eef2fa);
+    /* Fills buttons, to tell them from text fields, which only have an outline. */
+    --color-button: light-dark(#dfe7f3, #26354f);
     --color-line: light-dark(#d5dbe6, #2b3850);
     --color-brand: light-dark(#0b4ea2, #7db4ff);
     --color-on-brand: light-dark(#fff, #0d1524);
+    --color-warning: light-dark(#b3261e, #ffb4ab);
 }

@@ -1,0 +1,25 @@
+import { type Sign, SIGNS } from "../round/round";
+
+/** The signs chosen for one match, always in the order 1, X, 2. Empty means no pick. */
+export type Pick = Sign[];
+
+/** A person on a coupon. The id stays the same if they change their name. */
+export interface Participant {
+    id: string;
+    name: string;
+    /** Their proposal, by match number. A match they haven't picked is missing. */
+    picks: Record<number, Pick>;
+}
+
+/** Everything on a coupon that its participants change. */
+export interface CouponState {
+    /** Goes up with every change, so that of two states it's clear which is newer. */
+    version: number;
+    /** In the order they joined. */
+    participants: Participant[];
+}
+
+/** The pick with `sign` added, or removed if it was already there. */
+export function toggleSign(pick: Pick, sign: Sign): Pick {
+    return SIGNS.filter((s) => (s === sign) !== pick.includes(s));
+}
