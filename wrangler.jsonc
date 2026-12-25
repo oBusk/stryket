@@ -1,0 +1,21 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    // A throwaway Worker for the deployed proof. The app itself will be "stryket".
+    "name": "stryket-proof",
+    "main": "./src/worker.ts",
+    "compatibility_date": "2026-12-01",
+    "workers_dev": true,
+    "observability": { "enabled": true },
+    "durable_objects": {
+        "bindings": [
+            { "name": "COUPON", "class_name": "Coupon" },
+            { "name": "PROBE_LOG", "class_name": "ProbeLog" },
+        ],
+    },
+    "exports": {
+        "Coupon": { "type": "durable-object", "storage": "sqlite" },
+        "ProbeLog": { "type": "durable-object", "storage": "sqlite" },
+    },
+    // Proof only: asks Svenska Spel for the round every hour, see src/proof/probe.ts.
+    "triggers": { "crons": ["0 * * * *"] },
+}
