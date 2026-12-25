@@ -1,0 +1,38 @@
+# Findings from the deployed proof
+
+Measured on 2026-12-25 with a throwaway Worker, `stryket-proof`, on Cloudflare's free plan. The code is on the `proof` branch and is a reference, not a starting point to merge.
+
+## Decided
+
+**The server renders the page frame only.** The browser loads the round and the picks. The frame is enough for the title and preview tags that Messenger reads (the tags themselves aren't built or tested yet). The cost is that picks appear a moment after the page.
+
+The reason is CPU time. The free plan allows 10 ms per request:
+
+| Server renders | Loads measured | Median | p95 | Max | Over 10 ms |
+|---|---|---|---|---|---|
+| Everything, with 5 participants | 50 | 6 ms | 20 ms | 32 ms | 7 |
+| Page frame only | 46 of 50 (4 missing from the log) | 1 ms | 9 ms | 18 ms | 1 |
+
+- Slow loads are mostly the first on a fresh server, which is the usual case for a small group.
+- Cloudflare tolerates occasional overruns and stops consistent ones. It stopped none of these.
+- If requests start failing with error 1102, the next step is to turn SSR off and let the Worker add only the title and preview tags.
+
+## Confirmed
+
+- **One Durable Object per coupon works**, see [ADR 0001](adr/0001-coupon-as-durable-object.md). A pick reached another browser tab in under 0.1 s, and an open tab reconnected by itself after deploys.
+- **Idle connections hibernate on the free plan.** After 30 s idle the object had been unloaded, and the same connection still got the next update.
+- **Solid's server functions work in the Workers runtime**, both locally and deployed.
+- **Svenska Spel answers Cloudflare**, in the calls made so far.
+
+## The app must handle
+
+- **Lost quick taps.** Each tap sends the whole pick for a match, computed from what the screen shows. A second tap before the first has come back overwrites it. Update the screen immediately and compute the next pick from that. Found by reading the code, not reproduced.
+- **Reads that only the browser makes.** A server function used in a `query` must be defined inside that shared `query` module. Defined in a separate server module, it answers 405 when the server never renders the query.
+- **Unknown pages** currently answer 200 instead of 404.
+
+## Still unproven
+
+- **Svenska Spel over time.** Hourly checks are listed on the [proof page](https://stryket-proof.obusk.workers.dev). A block would change how rounds are fetched.
+- **What the API returns between rounds.** Known only after betting closes on 2026-12-26 at 15:59, so the spec should list it as open.
+- **Real phones**, including Messenger's built-in browser: live updates, and reconnecting after the phone has been locked.
+- **Messenger link previews.**
