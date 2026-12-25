@@ -5,6 +5,8 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "deploy": "vite build && wrangler deploy",
+        "preview": "vite build && wrangler preview",
         "typecheck": "wrangler types && tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
         "test": "vitest run",
         "test:browser": "playwright install chromium --only-shell && vite build && playwright test",
