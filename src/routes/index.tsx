@@ -1,7 +1,7 @@
 import { createRouter, defineRoute } from "@solidjs/router";
 
 import { CouponPage } from "./CouponPage";
-import { NotFoundPage } from "./NotFoundPage";
+import { ProblemPage } from "./ProblemPage";
 import { StartPage } from "./StartPage";
 
 export const Router = createRouter({
@@ -13,7 +13,7 @@ export const Router = createRouter({
         }),
         defineRoute({
             path: "*404",
-            component: () => <NotFoundPage heading="Sidan finns inte" />,
+            component: () => <ProblemPage status={404} heading="Sidan finns inte" />,
         }),
     ],
 });

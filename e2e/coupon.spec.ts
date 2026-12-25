@@ -100,6 +100,20 @@ test("shows the next round instead of creating a coupon for it unseen", async ({
     await expect(page).toHaveURL(/\/kupong\//);
 });
 
+test("offers to try again when a new coupon can't be read", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await page.goto("/");
+    await page.route("**/_server/data/couponRoundQuery*", (route) => route.abort());
+    await page.getByRole("button", { name: "Skapa kupong" }).click();
+
+    await expect(page.getByRole("heading", { name: "Kupongen kunde inte hämtas" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Till startsidan" })).toBeVisible();
+
+    await page.unroute("**/_server/data/couponRoundQuery*");
+    await page.getByRole("button", { name: "Försök igen" }).click();
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+});
+
 test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds(WEEK_52);
 
