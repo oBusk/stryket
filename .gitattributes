@@ -1,0 +1,2 @@
+# Auto detect text files and normalize to LF; check out as LF since editorconfig/prettier expect that.
+* text=auto eol=lf

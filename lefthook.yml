@@ -1,0 +1,10 @@
+# Git hooks, see https://lefthook.dev/configuration/
+# Installed by lefthook's postinstall on `pnpm install`.
+
+pre-commit:
+    jobs:
+        # Formats staged files and re-stages them. lefthook hides unstaged changes
+        # while this runs, so only what's staged gets formatted and committed.
+        - name: format
+          run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+          stage_fixed: true

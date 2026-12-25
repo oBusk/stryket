@@ -1,0 +1,21 @@
+// Config files and browser tests. They run in Node, not in the browser or the Worker.
+{
+    "include": ["*.config.ts", "e2e/"],
+    "compilerOptions": {
+        // General
+        "target": "ESNext",
+        "lib": ["ESNext"],
+        "types": ["node"],
+
+        // Modules
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "verbatimModuleSyntax": true,
+        "noEmit": true,
+
+        // Type Checking & Safety
+        "strict": true,
+        "skipLibCheck": true
+    }
+}
