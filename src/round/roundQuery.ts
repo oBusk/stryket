@@ -1,8 +1,7 @@
 import { query } from "@solidjs/router";
-import { env } from "cloudflare:workers";
 
+import { fetchOpenRound } from "./openRound";
 import type { Round } from "./round";
-import { fetchCurrentRound } from "./svenskaSpel";
 
 /**
  * The round open for betting, or null when none is. The server function has to be defined
@@ -11,5 +10,5 @@ import { fetchCurrentRound } from "./svenskaSpel";
  */
 export const currentRoundQuery = query(async (): Promise<Round | null> => {
     "use server";
-    return fetchCurrentRound(env.SVENSKA_SPEL_URL, "stryktipset");
+    return fetchOpenRound();
 }, "currentRound");

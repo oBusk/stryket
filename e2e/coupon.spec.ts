@@ -1,0 +1,209 @@
+import type { Page } from "@playwright/test";
+
+import { WEEK_52 } from "./fakeSvenskaSpel";
+import { expect, test } from "./fixtures";
+
+/** Creates a coupon for the current round, the way a visitor does, and stays on it. */
+async function createCoupon(page: Page): Promise<void> {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skapa kupong" }).click();
+    await page.waitForURL("/kupong/*");
+}
+
+/** The three signs of a match, in the order 1, X, 2. */
+function signsOf(page: Page, match: string) {
+    return page
+        .getByRole("article")
+        .filter({ has: page.getByRole("heading", { name: match }) })
+        .getByRole("listitem");
+}
+
+test("one tap creates a coupon that anyone with the link can see", async ({
+    page,
+    browser,
+    baseURL,
+    svenskaSpel,
+}) => {
+    svenskaSpel.openRounds(WEEK_52);
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skapa kupong" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Stryktipset v 52" })).toBeVisible();
+
+    const friend = await browser.newPage({ baseURL });
+    await friend.goto(page.url());
+    await expect(friend.getByRole("heading", { level: 1, name: "Stryktipset v 52" })).toBeVisible();
+    await expect(friend.getByText("Stänger lördag 26 december kl. 15.59")).toBeVisible();
+    await expect(friend.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(
+        friend.getByRole("heading", { level: 2, name: "1. Newcastle – Manchester City" }),
+    ).toBeVisible();
+    await friend.close();
+});
+
+test("goes back to the start page from a new coupon", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await createCoupon(page);
+
+    await page.goBack();
+
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("button", { name: "Skapa kupong" })).toBeEnabled();
+});
+
+test("a double tap creates one coupon", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    const created: string[] = [];
+    page.on("request", (request) => {
+        if (request.method() === "POST") created.push(request.url());
+    });
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skapa kupong" }).dblclick();
+
+    await page.waitForURL("/kupong/*");
+    await page.waitForLoadState("networkidle");
+    expect(created).toHaveLength(1);
+});
+
+test("creates nothing once the round has closed, and says so", async ({ page, svenskaSpel }) => {
+    const closesAt = Date.now() + 5_000;
+    svenskaSpel.openRounds({ number: 4985, closesAt: new Date(closesAt).toISOString() });
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "Skapa kupong" });
+    await expect(button).toBeVisible();
+
+    await page.waitForTimeout(closesAt - Date.now());
+    await button.click();
+
+    await expect(page.getByText("Nästa omgång har inte öppnat än.")).toBeVisible();
+    await expect(page).toHaveURL("/");
+});
+
+test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+
+    await createCoupon(page);
+
+    const signs = signsOf(page, "Newcastle – Manchester City");
+    await expect(signs).toHaveText([
+        /^1\s*4,00\s*26 % av folket$/,
+        /^X\s*4,20\s*26 % av folket$/,
+        /^2\s*1,88\s*48 % av folket$/,
+    ]);
+    for (const [index, share] of [0.26, 0.26, 0.48].entries()) {
+        const sign = await signs.nth(index).boundingBox();
+        const bar = await signs.nth(index).getByTestId("svenska-folket-bar").boundingBox();
+        expect(bar!.width / sign!.width).toBeCloseTo(share, 1);
+    }
+});
+
+test("leaves out odds and Svenska folket that aren't published", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds({ ...WEEK_52, published: false });
+
+    await createCoupon(page);
+
+    const signs = signsOf(page, "Newcastle – Manchester City");
+    await expect(signs).toHaveText(["1", "X", "2"]);
+    await expect(page.getByTestId("svenska-folket-bar")).toHaveCount(0);
+});
+
+test("keeps the heading visible while scrolling", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await page.setViewportSize({ width: 375, height: 667 });
+    await createCoupon(page);
+
+    // Leaves the signs exactly where the heading is.
+    await signsOf(page, "Tottenham – Bournemouth")
+        .first()
+        .evaluate((sign) => sign.scrollIntoView({ block: "start" }));
+
+    await expect(page.getByRole("heading", { name: "Newcastle" })).not.toBeInViewport();
+    for (const text of ["Stryktipset v 52", "Stänger lördag 26 december kl. 15.59"]) {
+        await expect(page.getByText(text)).toBeInViewport();
+        const { x, y, width, height } = (await page.getByText(text).boundingBox())!;
+        const onTop = await page.evaluate(
+            `document.elementFromPoint(${x + width / 2}, ${y + height / 2}).closest("header, article").tagName`,
+        );
+        expect(onTop).toBe("HEADER");
+    }
+});
+
+test("fits a phone without sideways scrolling", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await page.setViewportSize({ width: 375, height: 667 });
+    await createCoupon(page);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+
+    expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(375);
+});
+
+test("a coupon keeps its round after Svenska Spel has moved on to the next", async ({
+    page,
+    browser,
+    baseURL,
+    svenskaSpel,
+}) => {
+    // Closes soon, because until then the start page may show a cached answer.
+    const closing = { number: 4985, closesAt: new Date(Date.now() + 8_000).toISOString() };
+    svenskaSpel.openRounds(closing);
+    await createCoupon(page);
+    const name = await page.getByRole("heading", { level: 1 }).innerText();
+
+    svenskaSpel.openRounds({ ...WEEK_52, number: 4986, published: false });
+    const startPage = await browser.newPage({ baseURL });
+    await expect(async () => {
+        await startPage.goto("/");
+        await expect(startPage.getByText("Stänger lördag 26 december")).toBeVisible({
+            timeout: 1_000,
+        });
+    }).toPass({ timeout: 15_000 });
+    await startPage.close();
+
+    await page.reload();
+    await expect(page.locator("time")).toHaveAttribute("datetime", closing.closesAt);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(signsOf(page, "Newcastle – Manchester City").first()).toContainText("4,00");
+});
+
+test("gives every coupon a random link", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+
+    await createCoupon(page);
+    const first = page.url();
+    await createCoupon(page);
+
+    // A version 4 UUID has 122 random bits.
+    const link = /\/kupong\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    expect(first).toMatch(link);
+    expect(page.url()).toMatch(link);
+    expect(page.url()).not.toBe(first);
+});
+
+test("an unknown coupon answers 404 and links to the start page", async ({ page }) => {
+    const response = await page.goto("/kupong/finns-inte");
+
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Kupongen finns inte" })).toBeVisible();
+
+    await page.getByRole("link", { name: "Till startsidan" }).click();
+    await expect(page).toHaveURL("/");
+});
+
+test("gets the heading but not the matches from the server", async ({
+    page,
+    request,
+    svenskaSpel,
+}) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await createCoupon(page);
+
+    const response = await request.get(page.url());
+
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toMatch(/<h1[^>]*>Stryktipset v 52<\/h1>/);
+    expect(html).toContain("Hämtar matcherna");
+    expect(html).not.toContain("<h2");
+});

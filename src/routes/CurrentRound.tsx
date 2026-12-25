@@ -1,5 +1,7 @@
-import { createMemo, Show } from "solid-js";
+import { revalidate, useNavigate } from "@solidjs/router";
+import { createMemo, createSignal, Show } from "solid-js";
 
+import { createCoupon } from "../coupon/couponQuery";
 import { Deadline } from "../round/Deadline";
 import { roundName } from "../round/round";
 import { currentRoundQuery } from "../round/roundQuery";
@@ -13,8 +15,39 @@ export default function CurrentRound() {
                 <>
                     <h2 class="text-2xl font-bold">{roundName(open())}</h2>
                     <Deadline closesAt={open().closesAt} />
+                    <CreateCouponButton />
                 </>
             )}
         </Show>
+    );
+}
+
+function CreateCouponButton() {
+    const navigate = useNavigate();
+    // Stays true until the coupon is on screen, so that a double tap creates only one.
+    const [creating, setCreating] = createSignal(false);
+
+    async function create() {
+        setCreating(true);
+        let id: string | null = null;
+        try {
+            id = await createCoupon();
+        } finally {
+            if (!id) setCreating(false);
+        }
+        if (id) navigate(`/kupong/${id}`);
+        // The round has closed since the page was loaded, so show what is open now.
+        else revalidate(currentRoundQuery.key);
+    }
+
+    return (
+        <button
+            type="button"
+            disabled={creating()}
+            onClick={create}
+            class="mt-4 w-full rounded-lg bg-on-brand p-3 font-semibold text-brand disabled:opacity-60"
+        >
+            Skapa kupong
+        </button>
     );
 }
