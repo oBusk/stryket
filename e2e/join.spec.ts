@@ -112,3 +112,31 @@ test("joining slowly doesn't override a change of mind", async ({ page }) => {
     await expect(page.getByRole("dialog").getByRole("button", { name: "Bo" })).toBeVisible();
     await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
 });
+
+test("works for the visit when the browser blocks site data", async ({ page }) => {
+    await page.addInitScript(`
+        Object.defineProperty(window, "localStorage", {
+            get() { throw new DOMException("Access is denied", "SecurityError"); },
+        });
+    `);
+    await createCoupon(page);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+
+    await join(page, "Åsa");
+    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Ange ditt namn" })).toBeVisible();
+});
+
+test("can join when the device can't remember it", async ({ page }) => {
+    await page.addInitScript(`
+        Storage.prototype.setItem = () => {
+            throw new DOMException("The quota has been exceeded", "QuotaExceededError");
+        };
+    `);
+    await createCoupon(page);
+
+    await join(page, "Åsa");
+    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
+});
