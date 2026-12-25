@@ -6,7 +6,7 @@ import { Deadline } from "../round/Deadline";
 import { roundName } from "../round/round";
 import { currentRoundQuery } from "../round/roundQuery";
 
-export default function CurrentRound() {
+export function CurrentRound() {
     const round = createMemo(() => currentRoundQuery());
 
     return (

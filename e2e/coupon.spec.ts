@@ -114,6 +114,25 @@ test("offers to try again when a new coupon can't be read", async ({ page, svens
     await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
 });
 
+test("shows the matches with no script but the page's own", async ({
+    page,
+    request,
+    svenskaSpel,
+}) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await createCoupon(page);
+    const html = await (await request.get(page.url())).text();
+    const [, ownScript] = /<script type="module" src="([^"]+)"/.exec(html)!;
+
+    // Any further script is one more download that can fail on a poor connection.
+    await page.route("**/*.js", (route) =>
+        route.request().url().endsWith(ownScript) ? route.continue() : route.abort(),
+    );
+    await page.reload();
+
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+});
+
 test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds(WEEK_52);
 

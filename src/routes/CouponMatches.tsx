@@ -7,7 +7,7 @@ const oddsFormat = new Intl.NumberFormat("sv-SE", {
     maximumFractionDigits: 2,
 });
 
-export default function CouponMatches(props: { matches: Match[] }) {
+export function CouponMatches(props: { matches: Match[] }) {
     return (
         <For each={props.matches}>
             {(match) => (

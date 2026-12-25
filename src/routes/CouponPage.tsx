@@ -1,14 +1,13 @@
-import { clientOnly } from "@solidjs/web";
 import { createMemo, Errored, Show } from "solid-js";
 
 import { couponRoundQuery } from "../coupon/couponQuery";
 import { Deadline } from "../round/Deadline";
 import { roundName } from "../round/round";
+import { browserOnly } from "./browserOnly";
+import { CouponMatches } from "./CouponMatches";
 import { ProblemPage } from "./ProblemPage";
 
-// The server has read the matches too, but leaves rendering them to the browser: the free
-// plan allows 10 ms of CPU per request. See docs/proof-findings.md.
-const CouponMatches = clientOnly(() => import("./CouponMatches"));
+const BrowserCouponMatches = browserOnly(CouponMatches);
 
 export function CouponPage(props: { id: string }) {
     return (
@@ -42,7 +41,7 @@ function Coupon(props: { id: string }) {
                         <h1 class="text-2xl font-bold">{roundName(found())}</h1>
                         <Deadline closesAt={found().closesAt} />
                     </header>
-                    <CouponMatches
+                    <BrowserCouponMatches
                         matches={found().matches}
                         fallback={<p class="mt-4">Hämtar matcherna …</p>}
                     />
