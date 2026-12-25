@@ -1,0 +1,11 @@
+configDependencies:
+    "@obusk/pnpm-plugin-defaults": ^12.19.0
+
+allowBuilds:
+    esbuild: true
+    lefthook: true
+    sharp: false
+    workerd: true
+
+minimumReleaseAgeExclude:
+    - node@26.15.1

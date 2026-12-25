@@ -8,10 +8,10 @@ Measured on 2026-12-25 with a throwaway Worker, `stryket-proof`, on Cloudflare's
 
 The reason is CPU time. The free plan allows 10 ms per request:
 
-| Server renders | Loads measured | Median | p95 | Max | Over 10 ms |
-|---|---|---|---|---|---|
-| Everything, with 5 participants | 50 | 6 ms | 20 ms | 32 ms | 7 |
-| Page frame only | 46 of 50 (4 missing from the log) | 1 ms | 9 ms | 18 ms | 1 |
+| Server renders                  | Loads measured                    | Median | p95   | Max   | Over 10 ms |
+| ------------------------------- | --------------------------------- | ------ | ----- | ----- | ---------- |
+| Everything, with 5 participants | 50                                | 6 ms   | 20 ms | 32 ms | 7          |
+| Page frame only                 | 46 of 50 (4 missing from the log) | 1 ms   | 9 ms  | 18 ms | 1          |
 
 - Slow loads are mostly the first on a fresh server, which is the usual case for a small group.
 - Cloudflare tolerates occasional overruns and stops consistent ones. It stopped none of these.

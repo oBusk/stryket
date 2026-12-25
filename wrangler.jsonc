@@ -1,0 +1,11 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "stryket",
+    "main": "./src/worker.ts",
+    "compatibility_date": "2026-12-01",
+    "observability": { "enabled": true },
+    "vars": {
+        // Browser tests point this at a fake, see e2e/fixtures.ts.
+        "SVENSKA_SPEL_URL": "https://api.www.svenskaspel.se",
+    },
+}
