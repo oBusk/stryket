@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import response from "./fixtures/stryktipset-4985.json";
-import { parseCurrentRound } from "./svenskaSpel";
+import { parseCurrentRound, parseRound } from "./svenskaSpel";
 
 /** The day before the saved round closes. */
 const NOW = new Date("2026-12-25T12:00:00+01:00");
@@ -76,4 +76,29 @@ test("leaves out a round from its deadline on, even if it is still marked as ope
 
     expect(parseCurrentRound("stryktipset", { draws: [draw] }, deadline)).toBeNull();
     expect(parseCurrentRound("stryktipset", { draws: [draw, next] }, deadline)?.number).toBe(4986);
+});
+
+test("finds a round by its number, whichever closes first", () => {
+    const [draw] = response.draws;
+    const earlier = { ...draw, drawNumber: 4984, regCloseTime: "2026-12-25T15:59:00+01:00" };
+
+    const round = parseRound("stryktipset", { draws: [earlier, draw] }, 4985);
+
+    expect(round?.number).toBe(4985);
+    expect(round?.closesAt).toBe("2026-12-26T15:59:00+01:00");
+    expect(round?.matches).toHaveLength(13);
+});
+
+test("finds a round that has closed, with the deadline it got", () => {
+    const [draw] = response.draws;
+    const closed = { ...draw, drawState: "Closed", regCloseTime: "2026-12-26T14:59:00+01:00" };
+
+    expect(parseRound("stryktipset", { draws: [closed] }, 4985)?.closesAt).toBe(
+        "2026-12-26T14:59:00+01:00",
+    );
+});
+
+test("finds no other round when the one asked for is gone", () => {
+    expect(parseRound("stryktipset", response, 4984)).toBeNull();
+    expect(parseRound("stryktipset", { draws: [] }, 4985)).toBeNull();
 });
