@@ -6,6 +6,9 @@ import { expect, test } from "./fixtures";
 
 test.beforeEach(({ svenskaSpel }) => svenskaSpel.openRounds(WEEK_52));
 
+/** What the page says about sharing. The coupon also has a status for its connection. */
+const shareStatus = (page: Page) => page.locator("header").getByRole("status");
+
 test("the link preview names the game and week but no participants", async ({ page, request }) => {
     await createCoupon(page);
     await join(page, "Åsa");
@@ -76,7 +79,7 @@ test("closing the share menu does nothing", async ({ page }) => {
     await page.getByRole("button", { name: "Dela" }).click();
 
     await expect.poll(() => page.evaluate("shared.length")).toBe(1);
-    await expect(page.getByRole("status")).toHaveText("");
+    await expect(shareStatus(page)).toHaveText("");
     expect(await page.evaluate("copied")).toEqual([]);
 });
 
@@ -87,10 +90,10 @@ test("copies the link and says so where there is no share menu", async ({ page }
 
     await page.getByRole("button", { name: "Dela" }).click();
 
-    await expect(page.getByRole("status")).toHaveText("Länken är kopierad");
+    await expect(shareStatus(page)).toHaveText("Länken är kopierad");
     expect(await page.evaluate("copied")).toEqual([page.url()]);
     // The message makes room again after a while.
-    await expect(page.getByRole("status")).toHaveText("", { timeout: 10_000 });
+    await expect(shareStatus(page)).toHaveText("", { timeout: 10_000 });
 });
 
 test("says so when the link can't be copied", async ({ page }) => {
@@ -100,7 +103,7 @@ test("says so when the link can't be copied", async ({ page }) => {
 
     await page.getByRole("button", { name: "Dela" }).click();
 
-    await expect(page.getByRole("status")).toHaveText("Länken kunde inte kopieras");
+    await expect(shareStatus(page)).toHaveText("Länken kunde inte kopieras");
 });
 
 test("a double tap on the share button only opens the share menu", async ({ page }) => {
@@ -127,11 +130,11 @@ test("copying the link again shows the message for just as long", async ({ page 
     const share = page.getByRole("button", { name: "Dela" });
 
     await share.click();
-    await expect(page.getByRole("status")).toHaveText("Länken är kopierad");
+    await expect(shareStatus(page)).toHaveText("Länken är kopierad");
     await page.clock.runFor(3_000);
     await share.click();
     await expect.poll(() => page.evaluate("copied.length")).toBe(2);
     await page.clock.runFor(3_000);
 
-    await expect(page.getByRole("status")).toHaveText("Länken är kopierad");
+    await expect(shareStatus(page)).toHaveText("Länken är kopierad");
 });

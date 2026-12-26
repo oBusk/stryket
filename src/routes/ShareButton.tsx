@@ -37,8 +37,9 @@ export function ShareButton(props: { couponId: string; title: string }) {
             >
                 Dela
             </button>
-            {/* Always there, since screen readers only announce changes in what they know of. */}
-            <div role="status" class="pointer-events-none fixed inset-x-4 bottom-4 text-center">
+            {/* Always there, since screen readers only announce changes in what they know of.
+                Leaves room below for the message about a lost connection. */}
+            <div role="status" class="pointer-events-none fixed inset-x-4 bottom-14 text-center">
                 <Show when={message()}>
                     <span class="inline-block rounded-lg bg-ink px-4 py-3 font-semibold text-page">
                         {message()}

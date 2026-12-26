@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { chosenSigns, createCoupon, join, signButton } from "./couponPage";
+import { createCoupon, expectSigns, join, signButton } from "./couponPage";
 import { type FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -83,7 +83,7 @@ test("opens a coupon as it is now, not as it was when it was listed", async ({
 
     await coupons(page).getByRole("link").click();
     await expect(page.getByText("Du är Oscar")).toBeVisible();
-    expect(await chosenSigns(page, match)).toBe("1");
+    await expectSigns(page, match, "1");
 });
 
 test("lists someone who joined since the coupon was listed", async ({ page }) => {

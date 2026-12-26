@@ -45,16 +45,17 @@ export function JoinDialog(props: {
             </h2>
             <Show when={props.participants.length > 0}>
                 <ul class="mt-3 grid gap-2">
-                    <For each={props.participants}>
+                    {/* By id, or a live update would replace a button that is being tapped. */}
+                    <For each={props.participants} keyed={({ id }) => id}>
                         {(participant) => (
                             <li>
                                 <button
                                     type="button"
                                     disabled={joining()}
-                                    onClick={() => props.onChoose(participant.id)}
+                                    onClick={() => props.onChoose(participant().id)}
                                     class="flex w-full items-center justify-between gap-2 rounded-lg bg-button p-3 text-left font-semibold wrap-anywhere disabled:opacity-60"
                                 >
-                                    {participant.name}
+                                    {participant().name}
                                     <svg
                                         aria-hidden="true"
                                         viewBox="0 0 24 24"

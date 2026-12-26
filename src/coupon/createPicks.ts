@@ -2,7 +2,7 @@ import { createSignal, flush } from "solid-js";
 
 import type { Sign } from "../round/round";
 import { savePick } from "./couponQuery";
-import { type CouponState, type Pick, toggleSign } from "./proposal";
+import { type CouponState, type Participant, type Pick, toggleSign } from "./proposal";
 
 /** A pick made in this tab, shown until the coupon's state includes it. */
 type LocalPick = { pick: Pick } & (
@@ -31,39 +31,43 @@ export type Picks = ReturnType<typeof createPicks>;
  */
 export function createPicks(source: {
     couponId: () => string;
-    participantId: () => string | undefined;
+    participant: () => Participant | undefined;
     state: () => CouponState;
 }) {
-    function shownPick(local: LocalPick | undefined, participantId: string, match: number): Pick {
-        const { version, participants } = source.state();
+    function shownPick(
+        local: LocalPick | undefined,
+        participant: Participant,
+        match: number,
+    ): Pick {
+        const { version } = source.state();
         if (local && !(local.status === "saved" && version >= local.savedIn)) return local.pick;
-        return participants.find(({ id }) => id === participantId)?.picks[match] ?? [];
+        return participant.picks[match] ?? [];
     }
 
     /** Shows the pick that `change` makes from the one on screen, and saves it. */
     function changePick(match: number, change: (shown: Pick) => Pick): void {
-        const participantId = source.participantId();
-        if (!participantId) return;
-        const key = keyFor(participantId, match);
+        const participant = source.participant();
+        if (!participant) return;
+        const key = keyFor(participant.id, match);
         setLocalPick(key, (local) => ({
-            pick: change(shownPick(local, participantId, match)),
+            pick: change(shownPick(local, participant, match)),
             status: "saving",
         }));
-        void save(source.couponId(), participantId, match);
+        void save(source.couponId(), participant.id, match);
     }
 
     return {
         /** What the screen shows for the match. */
         pickOf(match: number): Pick {
-            const participantId = source.participantId();
-            if (!participantId) return [];
-            return shownPick(localPicks()[keyFor(participantId, match)], participantId, match);
+            const participant = source.participant();
+            if (!participant) return [];
+            return shownPick(localPicks()[keyFor(participant.id, match)], participant, match);
         },
 
         statusOf(match: number): LocalPick["status"] {
-            const participantId = source.participantId();
-            if (!participantId) return "saved";
-            return localPicks()[keyFor(participantId, match)]?.status ?? "saved";
+            const participant = source.participant();
+            if (!participant) return "saved";
+            return localPicks()[keyFor(participant.id, match)]?.status ?? "saved";
         },
 
         /** Adds the sign to the pick, or removes it if it was chosen. */

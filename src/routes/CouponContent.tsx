@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 
-import { couponStateQuery, joinCoupon } from "../coupon/couponQuery";
+import { couponStateQuery, joinCoupon, reconnect } from "../coupon/couponQuery";
 import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
+import type { Joined } from "../coupon/proposal";
 import type { Match, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
 import { JoinDialog } from "./JoinDialog";
@@ -11,20 +12,43 @@ import { JoinDialog } from "./JoinDialog";
 export function CouponContent(props: { couponId: string; matches: Match[] }) {
     const state = createMemo(() => couponStateQuery(props.couponId));
     const [myId, setMyId] = createSignal(() => rememberedParticipant(props.couponId));
-    const me = createMemo(() => state().participants.find(({ id }) => id === myId()));
+    const [joined, setJoined] = createSignal<Joined>();
+    const me = createMemo(() => {
+        const { version, participants } = state();
+        // Joining works without a live connection, so the state may not include it yet.
+        const answer = joined();
+        if (answer?.participant.id === myId() && version < answer.version)
+            return answer.participant;
+        return participants.find(({ id }) => id === myId());
+    });
     const [askingName, setAskingName] = createSignal(false);
 
     createEffect(() => props.couponId, rememberOpened);
 
     const picks = createPicks({
         couponId: () => props.couponId,
-        participantId: () => me()?.id,
+        participant: me,
         state,
+    });
+
+    // While a phone was locked its connection may have died, or be waiting to be tried again.
+    onSettled(() => {
+        const reconnectIfVisible = () => {
+            if (!document.hidden) reconnect(props.couponId);
+        };
+        document.addEventListener("visibilitychange", reconnectIfVisible);
+        return () => document.removeEventListener("visibilitychange", reconnectIfVisible);
     });
 
     function tap(match: number, sign: Sign) {
         if (me()) picks.toggle(match, sign);
         else setAskingName(true);
+    }
+
+    async function join(name: string): Promise<string> {
+        const answer = await joinCoupon(props.couponId, name);
+        setJoined(answer);
+        return answer.participant.id;
     }
 
     function becomeParticipant(id: string) {
@@ -62,12 +86,25 @@ export function CouponContent(props: { couponId: string; matches: Match[] }) {
                     )}
                 </Show>
             </div>
-            <CouponMatches matches={props.matches} picks={picks} onTap={tap} />
+            <CouponMatches
+                matches={props.matches}
+                picks={picks}
+                others={state().participants.filter(({ id }) => id !== me()?.id)}
+                onTap={tap}
+            />
+            <div role="status" class="sticky bottom-0 z-10 -mx-4">
+                <Show when={couponStateQuery.status(props.couponId) === "reconnecting"}>
+                    {/* Most connections are back before this appears. */}
+                    <p class="bg-warning px-4 py-2 font-semibold text-page transition-opacity delay-1000 duration-0 starting:opacity-0">
+                        Ingen anslutning. Ansluter igen …
+                    </p>
+                </Show>
+            </div>
             <Show when={askingName()}>
                 <JoinDialog
                     participants={state().participants}
                     onChoose={becomeParticipant}
-                    onJoin={(name) => joinCoupon(props.couponId, name)}
+                    onJoin={join}
                     onClose={() => setAskingName(false)}
                 />
             </Show>
