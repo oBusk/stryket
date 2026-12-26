@@ -47,11 +47,37 @@ export function toggleSign(pick: Pick, sign: Sign): Pick {
     return SIGNS.filter((s) => (s === sign) !== pick.includes(s));
 }
 
+/** Leaves out the matches without a pick. */
+function onlyPicked(picks: Pick[]): Pick[] {
+    return picks.filter((pick) => pick.length > 0);
+}
+
 /**
  * Whether at least two people have picked a match, and all of them chose exactly the same
  * signs. Those who have not picked it are ignored.
  */
 export function isAgreed(picks: Pick[]): boolean {
-    const [first, ...rest] = picks.filter((pick) => pick.length > 0).map((pick) => pick.join(""));
+    const [first, ...rest] = onlyPicked(picks).map((pick) => pick.join(""));
     return rest.length > 0 && rest.every((pick) => pick === first);
+}
+
+/** What a proposal adds up to. */
+export interface Totals {
+    rows: number;
+    /** In kronor. */
+    cost: number;
+    /** How many matches have a pick. */
+    picked: number;
+}
+
+/** How many rows the picks combine into. Matches without a pick are left out. */
+export function countRows(picks: Pick[]): number {
+    const picked = onlyPicked(picks);
+    if (picked.length === 0) return 0;
+    return picked.reduce((rows, pick) => rows * pick.length, 1);
+}
+
+export function totalsOf(picks: Pick[], rowPrice: number): Totals {
+    const rows = countRows(picks);
+    return { rows, cost: rows * rowPrice, picked: onlyPicked(picks).length };
 }

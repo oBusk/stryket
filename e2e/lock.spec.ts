@@ -34,7 +34,7 @@ test("locks at the deadline without a reload, and can still be viewed", async ({
         if (visit === "later") await page.reload();
         await expectLocked(page);
         await expect(page.getByText(/^Stängde /)).toBeVisible();
-        await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+        await expect(page.getByRole("article")).toHaveCount(13);
         await expectSigns(page, NEWCASTLE, "1");
         await expect(signButton(page, NEWCASTLE, "X")).toBeDisabled();
     }

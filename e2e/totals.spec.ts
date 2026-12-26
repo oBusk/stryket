@@ -1,0 +1,107 @@
+import type { Page } from "@playwright/test";
+
+import { createCoupon, HULL, holdSaves, join, NEWCASTLE, signButton } from "./couponPage";
+import { WEEK_52 } from "./fakeSvenskaSpel";
+import { expect } from "./fixtures";
+import { openCoupon, test } from "./twoPeople";
+
+const heading = (page: Page) => page.locator("header");
+const participants = (page: Page) =>
+    page.getByRole("region", { name: "Deltagare" }).getByRole("listitem");
+
+test("your totals change as soon as you tap", async ({ page, friend }) => {
+    await expect(heading(page)).toContainText("0 rader · 0 kr · 0 av 13 matcher");
+    const saves = await holdSaves(page);
+
+    await signButton(page, NEWCASTLE, "1").click();
+    await expect(heading(page)).toContainText("1 rad · 1 kr · 1 av 13 matcher");
+    await signButton(page, NEWCASTLE, "X").click();
+    await signButton(page, HULL, "1").click();
+    await signButton(page, HULL, "X").click();
+    await signButton(page, HULL, "2").click();
+
+    await expect(heading(page)).toContainText("6 rader · 6 kr · 2 av 13 matcher");
+    await expect(participants(page).first()).toContainText("6 rader · 6 kr · 2 av 13 matcher");
+    await expect(participants(friend).last()).toContainText("0 rader");
+    saves.release();
+    await expect(participants(friend).last()).toContainText("6 rader · 6 kr · 2 av 13 matcher");
+});
+
+test("everyone is listed with their full name and totals, which change live", async ({
+    page,
+    friend,
+}) => {
+    await join(friend, "Bo Bengtsson");
+    await expect(participants(page)).toHaveText([
+        "Åsa (du) 0 rader · 0 kr · 0 av 13 matcher",
+        "Bo 0 rader · 0 kr · 0 av 13 matcher",
+        "Bo Bengtsson 0 rader · 0 kr · 0 av 13 matcher",
+    ]);
+
+    await signButton(friend, NEWCASTLE, "1").click();
+    await signButton(friend, NEWCASTLE, "2").click();
+
+    await expect(participants(page).last()).toHaveText(
+        "Bo Bengtsson 2 rader · 2 kr · 1 av 13 matcher",
+    );
+    await expect(heading(page)).toContainText("0 rader · 0 kr · 0 av 13 matcher");
+    await expect(participants(friend)).toHaveText([
+        "Bo Bengtsson (du) 2 rader · 2 kr · 1 av 13 matcher",
+        "Åsa 0 rader · 0 kr · 0 av 13 matcher",
+        "Bo 0 rader · 0 kr · 0 av 13 matcher",
+    ]);
+});
+
+test("the cost uses the round's row price", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds({ ...WEEK_52, rowPrice: "2,00" });
+    await createCoupon(page);
+    await join(page, "Åsa");
+
+    await signButton(page, NEWCASTLE, "1").click();
+    await signButton(page, NEWCASTLE, "X").click();
+
+    await expect(heading(page)).toContainText("2 rader · 4 kr · 1 av 13 matcher");
+    await expect(participants(page)).toHaveText("Åsa (du) 2 rader · 4 kr · 1 av 13 matcher");
+});
+
+test("without a name there are no totals of your own", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await createCoupon(page);
+
+    await expect(page.getByRole("article")).toHaveCount(13);
+    await expect(page.getByText("av 13 matcher")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Deltagare" })).toBeHidden();
+});
+
+test("someone without a name sees everyone's totals", async ({
+    page,
+    friend,
+    browser,
+    baseURL,
+}) => {
+    await signButton(friend, NEWCASTLE, "1").click();
+    const viewer = await openCoupon(browser, baseURL!, page.url());
+
+    await expect(participants(viewer)).toHaveText([
+        "Åsa 0 rader · 0 kr · 0 av 13 matcher",
+        "Bo 1 rad · 1 kr · 1 av 13 matcher",
+    ]);
+    await viewer.close();
+});
+
+test("the largest totals fit a phone", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await page.setViewportSize({ width: 375, height: 667 });
+    await createCoupon(page);
+    await join(page, "Maximilianalexanderkristoffersonmaximilianalexander");
+    await expect(page.getByText("Du är Max")).toBeVisible();
+
+    for (const sign of await page.getByRole("article").getByRole("button").all())
+        await sign.click();
+
+    const largest = "1 594 323 rader · 1 594 323 kr · 13 av 13 matcher";
+    await expect(heading(page)).toContainText(largest);
+    await expect(participants(page)).toContainText(largest);
+    await expect(heading(page).getByText("av 13 matcher")).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(375);
+});

@@ -31,7 +31,7 @@ async function controlConnection(page: Page) {
         });
     });
     await page.reload();
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(page.getByRole("article")).toHaveCount(13);
     return {
         /** Ends the connection, and refuses new ones until `restore`. */
         async lose() {

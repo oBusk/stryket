@@ -1,3 +1,4 @@
+import { Portal } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 
 import { couponStateQuery, joinCoupon, reconnect } from "../coupon/couponQuery";
@@ -8,9 +9,15 @@ import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
 import { JoinDialog } from "./JoinDialog";
+import { ParticipantList, TotalsText } from "./Totals";
 
-/** The coupon's matches, and who you are on it. */
-export function CouponContent(props: { couponId: string; round: Round }) {
+/** The coupon's matches, who is on it, and who you are. */
+export function CouponContent(props: {
+    couponId: string;
+    round: Round;
+    /** Where in the page's heading your totals go. The server renders the rest of it. */
+    headingSlot: () => Element;
+}) {
     const state = createMemo(() => couponStateQuery(props.couponId));
     const [myId, setMyId] = createSignal(() => rememberedParticipant(props.couponId));
     const [joined, setJoined] = createSignal<Joined>();
@@ -82,6 +89,13 @@ export function CouponContent(props: { couponId: string; round: Round }) {
 
     return (
         <>
+            <Show when={yours()}>
+                {(proposal) => (
+                    <Portal mount={props.headingSlot()}>
+                        <TotalsText proposal={proposal()} round={props.round} />
+                    </Portal>
+                )}
+            </Show>
             <Show when={locked()}>
                 <p role="status" class="mt-3 font-semibold">
                     Kupongen är låst. Det går inte längre att ändra något.
@@ -124,6 +138,7 @@ export function CouponContent(props: { couponId: string; round: Round }) {
                 locked={locked()}
                 onTap={tap}
             />
+            <ParticipantList yours={yours()} others={others()} round={props.round} />
             <div role="status" class="sticky bottom-0 z-10 -mx-4">
                 <Show when={couponStateQuery.status(props.couponId) === "reconnecting"}>
                     {/* Most connections are back before this appears. */}
