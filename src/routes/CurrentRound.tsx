@@ -5,6 +5,7 @@ import { createCoupon } from "../coupon/couponQuery";
 import { Deadline } from "../round/Deadline";
 import { roundName } from "../round/round";
 import { currentRoundQuery } from "../round/roundQuery";
+import { couponPath } from "./couponPath";
 
 export function CurrentRound() {
     const round = createMemo(() => currentRoundQuery());
@@ -35,7 +36,7 @@ function CreateCouponButton(props: { roundNumber: number }) {
         } finally {
             if (!id) setCreating(false);
         }
-        if (id) navigate(`/kupong/${id}`);
+        if (id) navigate(couponPath(id));
         // The round on screen is no longer the current one, so show the one that is.
         else revalidate(currentRoundQuery.key);
     }
