@@ -2,6 +2,12 @@
 
 Compare Stryktipset proposals on a shared coupon, at [stryket.obusk.se](https://stryket.obusk.se).
 
+## Development
+
+- `pnpm dev` starts the app with the current round from Svenska Spel
+- `pnpm dev:snapshot` starts it with a saved round that never closes, for when no round is open
+  or Svenska Spel can't be reached
+
 ## Deployment
 
 Hosted on [Cloudflare Workers](https://developers.cloudflare.com/workers/), configured in

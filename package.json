@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
+        "dev:snapshot": "node e2e/devSnapshot.ts",
         "build": "vite build",
         "deploy": "vite build && wrangler deploy",
         "preview": "vite build && wrangler preview",
