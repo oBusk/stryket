@@ -11,3 +11,10 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Naming
+
+When starting work on a ticket, once you've read its title and before the first commit:
+
+- Rename the session to `#<number> <ticket title>`.
+- If the branch name was auto-generated (`claude/...`) and hasn't been pushed, rename it with `git branch -m <number>-<short-slug>`.
