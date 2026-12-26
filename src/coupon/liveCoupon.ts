@@ -15,7 +15,7 @@ const ANSWER_WITHIN_MS = 5_000;
  */
 export function connectToCoupon(id: string): AsyncIterable<CouponState> {
     return from<CouponState>((next, fail) => {
-        const socket = new WebSocket(LIVE_PATH.replace(":id", id));
+        const socket = new WebSocket(liveAddress(id));
         const lost = () => fail(new Error("Lost the connection to the coupon"));
         let unanswered: ReturnType<typeof setTimeout> | undefined;
 
@@ -39,4 +39,11 @@ export function connectToCoupon(id: string): AsyncIterable<CouponState> {
             socket.close();
         };
     });
+}
+
+/** A full address with ws: or wss:, since Safari before 17.3 accepts nothing else. */
+function liveAddress(id: string): string {
+    const address = new URL(LIVE_PATH.replace(":id", id), location.href);
+    address.protocol = address.protocol.replace("http", "ws");
+    return address.href;
 }

@@ -266,3 +266,19 @@ test("there is no live connection to an unknown coupon", async ({ server }) => {
 
     expect(response.status).toBe(404);
 });
+
+test("connects in browsers that only accept a full WebSocket address", async ({ page, friend }) => {
+    // Safari before 17.3, Chrome before 125 and Firefox before 124.
+    await page.addInitScript(`
+        window.WebSocket = class extends WebSocket {
+            constructor(url) {
+                if (!/^wss?:/.test(url)) throw new DOMException("Invalid address", "SyntaxError");
+                super(url);
+            }
+        };
+    `);
+    await page.reload();
+
+    await signButton(friend, NEWCASTLE, "1").click();
+    await expectOthers(page, NEWCASTLE, "Bo 1");
+});
