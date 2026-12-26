@@ -20,6 +20,19 @@ export const couponStateQuery = query(async (id: string): Promise<CouponState> =
 }, "couponState");
 
 /**
+ * Fetches the coupon's state again and shows it if it's newer. Unlike revalidating the query,
+ * a failure leaves the page as it was.
+ */
+export async function refreshState(id: string): Promise<void> {
+    showState(id, await fetchState(id));
+}
+
+async function fetchState(id: string): Promise<CouponState> {
+    "use server";
+    return withoutRevalidation(await exports.Coupon.getByName(id).getState());
+}
+
+/**
  * Creates a coupon for the current round and returns its id. Returns null if that isn't the
  * round the visitor was looking at, so that nobody gets a coupon for a round they haven't seen.
  */
@@ -45,7 +58,7 @@ export async function joinCoupon(id: string, name: string): Promise<string | nul
 
 async function sendJoin(id: string, name: string): Promise<Joined> {
     "use server";
-    return changed(await exports.Coupon.getByName(id).join(name));
+    return withoutRevalidation(await exports.Coupon.getByName(id).join(name));
 }
 
 /**
@@ -70,11 +83,13 @@ async function sendPick(
     pick: Pick,
 ): Promise<CouponState> {
     "use server";
-    return changed(await exports.Coupon.getByName(id).setPick(participantId, match, pick));
+    return withoutRevalidation(
+        await exports.Coupon.getByName(id).setPick(participantId, match, pick),
+    );
 }
 
-/** Answers a change with the new state, so the page has no reason to fetch its data again. */
-function changed<T>(answer: T): T {
+/** Answers with a state, so the page has no reason to fetch its data again. */
+function withoutRevalidation<T>(answer: T): T {
     return respond(answer, { revalidate: [] });
 }
 

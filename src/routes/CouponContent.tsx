@@ -1,6 +1,6 @@
-import { createMemo, createSignal, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Show } from "solid-js";
 
-import { couponStateQuery, joinCoupon } from "../coupon/couponQuery";
+import { couponStateQuery, joinCoupon, refreshState } from "../coupon/couponQuery";
 import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberParticipant } from "../coupon/rememberedParticipant";
 import { createClosed } from "../round/createClosed";
@@ -18,6 +18,13 @@ export function CouponContent(props: { couponId: string; round: Round }) {
     const closed = createClosed(() => props.round.closesAt);
     // The device's clock can be slow, but the server refuses changes all the same.
     const locked = () => closed() || state().locked;
+
+    // No new names can be typed from here on, so the list has to have everyone who joined.
+    createEffect(closed, (isClosed) => {
+        if (!isClosed || state().locked) return;
+        // Without an answer the page is still locked, with what it already had.
+        refreshState(props.couponId).catch(() => {});
+    });
 
     const picks = createPicks({
         couponId: () => props.couponId,
