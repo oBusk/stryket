@@ -1,7 +1,8 @@
-import { createEffect, createMemo, createSignal, Show } from "solid-js";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
 
-import { couponStateQuery, joinCoupon, refreshState } from "../coupon/couponQuery";
+import { couponStateQuery, joinCoupon, reconnect } from "../coupon/couponQuery";
 import { createPicks } from "../coupon/createPicks";
+import type { Joined } from "../coupon/proposal";
 import { rememberedParticipant, rememberParticipant } from "../coupon/rememberedParticipant";
 import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
@@ -12,29 +13,50 @@ import { JoinDialog } from "./JoinDialog";
 export function CouponContent(props: { couponId: string; round: Round }) {
     const state = createMemo(() => couponStateQuery(props.couponId));
     const [myId, setMyId] = createSignal(() => rememberedParticipant(props.couponId));
-    const me = createMemo(() => state().participants.find(({ id }) => id === myId()));
+    const [joined, setJoined] = createSignal<Joined>();
+    const me = createMemo(() => {
+        const { version, participants } = state();
+        // Joining works without a live connection, so the state may not include it yet.
+        const answer = joined();
+        if (answer?.participant.id === myId() && version < answer.version)
+            return answer.participant;
+        return participants.find(({ id }) => id === myId());
+    });
     const [askingName, setAskingName] = createSignal(false);
 
     const closed = createClosed(() => props.round.closesAt);
     // The device's clock can be slow, but the server refuses changes all the same.
     const locked = () => closed() || state().locked;
 
-    // No new names can be typed from here on, so the list has to have everyone who joined.
-    createEffect(closed, (isClosed) => {
-        if (!isClosed || state().locked) return;
-        // Without an answer the page is still locked, with what it already had.
-        refreshState(props.couponId).catch(() => {});
-    });
-
     const picks = createPicks({
         couponId: () => props.couponId,
-        participantId: () => me()?.id,
+        participant: me,
         state,
+    });
+
+    // While a phone was locked its connection may have died, or be waiting to be tried again.
+    onSettled(() => {
+        const reconnectIfVisible = () => {
+            if (!document.hidden) reconnect(props.couponId);
+        };
+        document.addEventListener("visibilitychange", reconnectIfVisible);
+        return () => document.removeEventListener("visibilitychange", reconnectIfVisible);
     });
 
     function tap(match: number, sign: Sign) {
         if (me()) picks.toggle(match, sign);
         else setAskingName(true);
+    }
+
+    async function join(name: string): Promise<string | null> {
+        const answer = await joinCoupon(props.couponId, name);
+        if (!answer) {
+            // This page didn't know that the coupon is locked. A new connection tells it.
+            reconnect(props.couponId);
+            return null;
+        }
+        setJoined(answer);
+        return answer.participant.id;
     }
 
     function becomeParticipant(id: string) {
@@ -82,15 +104,24 @@ export function CouponContent(props: { couponId: string; round: Round }) {
             <CouponMatches
                 matches={props.round.matches}
                 picks={picks}
+                others={state().participants.filter(({ id }) => id !== me()?.id)}
                 locked={locked()}
                 onTap={tap}
             />
+            <div role="status" class="sticky bottom-0 z-10 -mx-4">
+                <Show when={couponStateQuery.status(props.couponId) === "reconnecting"}>
+                    {/* Most connections are back before this appears. */}
+                    <p class="bg-warning px-4 py-2 font-semibold text-page transition-opacity delay-1000 duration-0 starting:opacity-0">
+                        Ingen anslutning. Ansluter igen …
+                    </p>
+                </Show>
+            </div>
             <Show when={askingName()}>
                 <JoinDialog
                     participants={state().participants}
                     locked={locked()}
                     onChoose={becomeParticipant}
-                    onJoin={(name) => joinCoupon(props.couponId, name)}
+                    onJoin={join}
                     onClose={() => setAskingName(false)}
                 />
             </Show>

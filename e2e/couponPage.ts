@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 
 export const NEWCASTLE = "Newcastle – Manchester City";
 
@@ -9,12 +9,14 @@ export async function createCoupon(page: Page): Promise<void> {
     await page.waitForURL("/kupong/*");
 }
 
+/** Everything about one match. */
+export function matchArticle(page: Page, match: string) {
+    return page.getByRole("article").filter({ has: page.getByRole("heading", { name: match }) });
+}
+
 /** The three signs of a match, in the order 1, X, 2. */
 export function signsOf(page: Page, match: string) {
-    return page
-        .getByRole("article")
-        .filter({ has: page.getByRole("heading", { name: match }) })
-        .getByRole("listitem");
+    return matchArticle(page, match).getByRole("listitem");
 }
 
 /** Joins the coupon with a new name, or as the participant who already has it. */
@@ -30,14 +32,34 @@ export function signButton(page: Page, match: string, sign: "1" | "X" | "2") {
     return signsOf(page, match).getByRole("button", { name: new RegExp(`^${sign}\\b`) });
 }
 
-/** Waits until exactly these signs are chosen for a match, such as "1X". */
+/** The signs that are chosen for a match, such as "1X". */
+async function chosenSigns(page: Page, match: string): Promise<string> {
+    const chosen = signsOf(page, match).getByRole("button", { pressed: true });
+    return (await chosen.allInnerTexts()).map((text) => text.trim()[0]).join("");
+}
+
+/** Decides what happens to everything the page sends to be saved. */
+export async function onSave(page: Page, handle: (route: Route) => unknown): Promise<void> {
+    await page.route("**/_server/**", (route) =>
+        route.request().method() === "POST" ? handle(route) : route.continue(),
+    );
+}
+
+/** Holds everything the page sends, until `release` lets it and all that follows through. */
+export async function holdSaves(page: Page) {
+    const { promise: released, resolve: release } = Promise.withResolvers<void>();
+    let sent = 0;
+    await onSave(page, async (route) => {
+        sent++;
+        await released;
+        await route.continue();
+    });
+    return { release, sent: () => sent };
+}
+
+/** Waits until exactly these signs, such as "1X", are chosen for a match. */
 export const expectSigns = (page: Page, match: string, signs: string) =>
     expect.poll(() => chosenSigns(page, match)).toBe(signs);
 
 /** Waits until nothing is on its way to the server. */
 export const expectSaved = (page: Page) => expect(page.getByText("Sparar …")).toHaveCount(0);
-
-async function chosenSigns(page: Page, match: string): Promise<string> {
-    const chosen = signsOf(page, match).getByRole("button", { pressed: true });
-    return (await chosen.allInnerTexts()).map((text) => text.trim()[0]).join("");
-}

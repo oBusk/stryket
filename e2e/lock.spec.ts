@@ -61,6 +61,7 @@ test("the server refuses a pick from a page whose clock is slow", async ({ page,
     await expect(signButton(page, NEWCASTLE, "X")).toBeDisabled();
 
     await page.reload();
+    await expectLocked(page);
     await expectSigns(page, NEWCASTLE, "1");
 });
 

@@ -1,6 +1,7 @@
 import { createUniqueId, For, Show } from "solid-js";
 
 import type { Picks } from "../coupon/createPicks";
+import type { Participant } from "../coupon/proposal";
 import { type Match, type Sign, SIGNS } from "../round/round";
 
 const oddsFormat = new Intl.NumberFormat("sv-SE", {
@@ -11,6 +12,8 @@ const oddsFormat = new Intl.NumberFormat("sv-SE", {
 export function CouponMatches(props: {
     matches: Match[];
     picks: Picks;
+    /** The participants other than you. */
+    others: Participant[];
     locked: boolean;
     onTap: (match: number, sign: Sign) => void;
 }) {
@@ -47,6 +50,9 @@ export function CouponMatches(props: {
                                 )}
                             </For>
                         </ul>
+                        <Show when={picksText(props.others, match.number)}>
+                            {(text) => <p class="mt-2 text-sm wrap-anywhere">{text()}</p>}
+                        </Show>
                         <Show when={props.picks.statusOf(match.number) === "failed"}>
                             <div
                                 role="alert"
@@ -72,6 +78,14 @@ export function CouponMatches(props: {
             }}
         </For>
     );
+}
+
+/** Says what each participant has picked for the match, like "Bo 1X · Cia 2". */
+function picksText(participants: Participant[], match: number): string {
+    return participants
+        .filter(({ picks }) => picks[match])
+        .map(({ name, picks }) => `${name} ${picks[match].join("")}`)
+        .join(" · ");
 }
 
 /** One sign of a match, with what Svenska Spel has published about it. */

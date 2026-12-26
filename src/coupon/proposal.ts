@@ -17,16 +17,14 @@ export interface CouponState {
     version: number;
     /** In the order they joined. */
     participants: Participant[];
-    /**
-     * Whether betting had closed by the server's clock, which is what counts. The answer to a
-     * change is only locked if the change was refused.
-     */
+    /** Whether betting had closed by the server's clock when this was sent. */
     locked: boolean;
 }
 
-/** Whether two picks have the same signs. */
-export function samePick(a: Pick, b: Pick): boolean {
-    return SIGNS.every((sign) => a.includes(sign) === b.includes(sign));
+/** What joining gives: you, and a version of the coupon's state that includes you. */
+export interface Joined {
+    participant: Participant;
+    version: number;
 }
 
 /** The pick with `sign` added, or removed if it was already there. */

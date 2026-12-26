@@ -1,11 +1,11 @@
-import { query, revalidate } from "@solidjs/router";
+import { liveQuery, query, revalidate } from "@solidjs/router";
 import { respond } from "@solidjs/web";
 import { exports } from "cloudflare:workers";
 
 import { fetchOpenRound } from "../round/openRound";
 import type { Round } from "../round/round";
-import type { Joined } from "./Coupon";
-import type { CouponState, Pick } from "./proposal";
+import { connectToCoupon } from "./liveCoupon";
+import type { Joined, Pick } from "./proposal";
 
 /** The coupon's own copy of its round, or null if there is no such coupon. */
 export const couponRoundQuery = query(async (id: string): Promise<Round | null> => {
@@ -13,23 +13,15 @@ export const couponRoundQuery = query(async (id: string): Promise<Round | null> 
     return exports.Coupon.getByName(id).getRound();
 }, "couponRound");
 
-/** Who is on the coupon and what they have picked. */
-export const couponStateQuery = query(async (id: string): Promise<CouponState> => {
-    "use server";
-    return exports.Coupon.getByName(id).getState();
-}, "couponState");
-
 /**
- * Fetches the coupon's state again and shows it if it's newer. Unlike revalidating the query,
- * a failure leaves the page as it was.
+ * Who is on the coupon and what they have picked, kept up to date while something on the page
+ * reads it. After a lost connection it reconnects by itself, and `status` tells which it is.
  */
-export async function refreshState(id: string): Promise<void> {
-    showState(id, await fetchState(id));
-}
+export const couponStateQuery = liveQuery(connectToCoupon, "couponState");
 
-async function fetchState(id: string): Promise<CouponState> {
-    "use server";
-    return withoutRevalidation(await exports.Coupon.getByName(id).getState());
+/** Fetches the coupon's state again over a new connection, without waiting to reconnect. */
+export function reconnect(id: string): void {
+    revalidate(couponStateQuery.keyFor(id));
 }
 
 /**
@@ -47,72 +39,29 @@ export async function createCoupon(roundNumber: number): Promise<string | null> 
 }
 
 /**
- * Joins with a new name, or as the participant who already has it. Returns their id, or null
- * if the name is new and the coupon is locked.
+ * Joins with a new name, or as the participant who already has it. Returns null if the name is
+ * new and the coupon is locked.
  */
-export async function joinCoupon(id: string, name: string): Promise<string | null> {
-    const { participantId, state } = await sendJoin(id, name);
-    showState(id, state);
-    return participantId;
-}
-
-async function sendJoin(id: string, name: string): Promise<Joined> {
+export async function joinCoupon(id: string, name: string): Promise<Joined | null> {
     "use server";
-    return withoutRevalidation(await exports.Coupon.getByName(id).join(name));
+    return changed(await exports.Coupon.getByName(id).join(name));
 }
 
 /**
- * Saves a participant's pick for a match. Returns the first state of the coupon that includes
- * it, or a locked state if the coupon can no longer change.
+ * Saves a participant's pick for a match, and returns a version of the coupon's state that
+ * includes it, or null if it was refused because the coupon is locked.
  */
 export async function savePick(
     id: string,
     participantId: string,
     match: number,
     pick: Pick,
-): Promise<CouponState> {
-    const state = await sendPick(id, participantId, match, pick);
-    showState(id, state);
-    return state;
-}
-
-async function sendPick(
-    id: string,
-    participantId: string,
-    match: number,
-    pick: Pick,
-): Promise<CouponState> {
+): Promise<number | null> {
     "use server";
-    return withoutRevalidation(
-        await exports.Coupon.getByName(id).setPick(participantId, match, pick),
-    );
+    return changed(await exports.Coupon.getByName(id).setPick(participantId, match, pick));
 }
 
-/** Answers with a state, so the page has no reason to fetch its data again. */
-function withoutRevalidation<T>(answer: T): T {
+/** Answers a change. The new state arrives live, so the page has no reason to fetch anything. */
+function changed<T>(answer: T): T {
     return respond(answer, { revalidate: [] });
-}
-
-/** Gives a state to everything that reads `couponStateQuery`, unless theirs is as new. */
-function showState(id: string, state: CouponState): void {
-    const key = couponStateQuery.keyFor(id);
-    const cached = cachedState(key);
-    // Without a cached state nobody is reading it, and the next reader asks the server.
-    if (!cached) return;
-    // Locking doesn't change the version, but nothing changes after it.
-    const justLocked = state.locked && !cached.locked;
-    if (cached.version >= state.version && !justLocked) return;
-    query.set(key, state);
-    // Not forced, so readers take the state above instead of asking the server.
-    revalidate(key, false);
-}
-
-function cachedState(key: string): CouponState | undefined {
-    try {
-        return query.get(key);
-    } catch {
-        // The router throws for a key it has no entry for, and it removes entries that
-        // haven't been read for a few minutes.
-        return undefined;
-    }
 }
