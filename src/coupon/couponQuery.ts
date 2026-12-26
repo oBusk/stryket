@@ -1,11 +1,12 @@
 import { liveQuery, query, revalidate } from "@solidjs/router";
 import { respond } from "@solidjs/web";
+import { GET } from "@solidjs/web/server-functions";
 import { exports } from "cloudflare:workers";
 
 import { fetchOpenRound } from "../round/openRound";
 import type { Round } from "../round/round";
 import { connectToCoupon } from "./liveCoupon";
-import type { Joined, Pick } from "./proposal";
+import type { CouponSummary, Joined, Pick } from "./proposal";
 
 /** The coupon's own copy of its round, or null if there is no such coupon. */
 export const couponRoundQuery = query(async (id: string): Promise<Round | null> => {
@@ -23,6 +24,15 @@ export const couponStateQuery = liveQuery(connectToCoupon, "couponState");
 export function reconnect(id: string): void {
     revalidate(couponStateQuery.keyFor(id));
 }
+
+/**
+ * Sums up a coupon as it is now, or returns null if there is no such coupon. Not a `query`:
+ * the router reuses an answer for as long as something on the page reads it, however old it is.
+ */
+export const fetchCouponSummary = GET(async (id: string): Promise<CouponSummary | null> => {
+    "use server";
+    return exports.Coupon.getByName(id).getSummary();
+});
 
 /**
  * Creates a coupon for the current round and returns its id. Returns null if that isn't the

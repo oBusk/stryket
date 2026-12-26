@@ -20,12 +20,18 @@ export class FakeSvenskaSpel {
     /** How many times the app has asked for the rounds. */
     requests = 0;
     #draws: object[] = [];
+    #trouble: "error" | "silence" | null = null;
     #server = createServer((request, answer) => {
         if (request.url !== "/draw/1/stryktipset/draws") {
             answer.writeHead(404).end();
             return;
         }
         this.requests++;
+        if (this.#trouble === "silence") return;
+        if (this.#trouble === "error") {
+            answer.writeHead(503).end();
+            return;
+        }
         // The real API sets a cookie on every answer, which some caches refuse to store.
         answer.writeHead(200, { "Content-Type": "application/json", "Set-Cookie": "devid=fake" });
         answer.end(JSON.stringify({ draws: this.#draws }));
@@ -49,9 +55,17 @@ export class FakeSvenskaSpel {
         }));
     }
 
+    /** From now on answers with an error, or never answers at all. */
+    goDown(trouble: "error" | "silence"): void {
+        this.#trouble = trouble;
+    }
+
     reset(): void {
         this.requests = 0;
         this.#draws = [];
+        this.#trouble = null;
+        // Lets go of requests that were never answered.
+        this.#server.closeAllConnections();
     }
 
     async close(): Promise<void> {

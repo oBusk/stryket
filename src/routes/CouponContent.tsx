@@ -1,9 +1,9 @@
-import { createMemo, createSignal, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 
 import { couponStateQuery, joinCoupon, reconnect } from "../coupon/couponQuery";
 import { createPicks } from "../coupon/createPicks";
+import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
 import type { Joined } from "../coupon/proposal";
-import { rememberedParticipant, rememberParticipant } from "../coupon/rememberedParticipant";
 import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
@@ -23,6 +23,8 @@ export function CouponContent(props: { couponId: string; round: Round }) {
         return participants.find(({ id }) => id === myId());
     });
     const [askingName, setAskingName] = createSignal(false);
+
+    createEffect(() => props.couponId, rememberOpened);
 
     const closed = createClosed(() => props.round.closesAt);
     // The device's clock can be slow, but the server refuses changes all the same.

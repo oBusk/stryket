@@ -199,6 +199,33 @@ test("someone who joined on another device can be chosen on a page that was open
     await expectSigns(page, NEWCASTLE, "1");
 });
 
+test("a locked coupon can still be shared, and found again on the start page", async ({
+    page,
+    svenskaSpel,
+}) => {
+    await page.addInitScript(`
+        window.shared = [];
+        navigator.share = async (data) => { window.shared.push(data.url); };
+    `);
+    const closed = await createClosingCoupon(page, svenskaSpel);
+    const link = page.url();
+    await join(page, "Åsa");
+    await signButton(page, NEWCASTLE, "1").click();
+    await expectSaved(page);
+    await closed();
+    await expectLocked(page);
+
+    await page.getByRole("button", { name: "Dela" }).click();
+    await expect.poll(() => page.evaluate("shared")).toEqual([link]);
+
+    await page.goto("/");
+    await page.getByRole("link", { name: /^Stryktipset v \d+ · Åsa$/ }).click();
+    await expect(page).toHaveURL(link);
+    await expectLocked(page);
+    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
+    await expectSigns(page, NEWCASTLE, "1");
+});
+
 test("asks for no name on a locked coupon that nobody joined", async ({ page, svenskaSpel }) => {
     const closed = await createClosingCoupon(page, svenskaSpel);
     await expect(page.getByRole("button", { name: "Ange ditt namn" })).toBeVisible();

@@ -1,9 +1,9 @@
-import { Loading } from "solid-js";
-
 import { browserOnly } from "./browserOnly";
-import { CurrentRound } from "./CurrentRound";
+import { CurrentRound, FetchingRound } from "./CurrentRound";
+import { OpenedCoupons } from "./OpenedCoupons";
 
 const BrowserCurrentRound = browserOnly(CurrentRound);
+const BrowserOpenedCoupons = browserOnly(OpenedCoupons);
 
 export function StartPage() {
     return (
@@ -13,14 +13,9 @@ export function StartPage() {
                 <h1 class="text-2xl font-bold">Stryket</h1>
             </header>
             <section class="mt-4 rounded-lg bg-brand p-4 text-on-brand">
-                <Loading fallback={<FetchingRound />}>
-                    <BrowserCurrentRound fallback={<FetchingRound />} />
-                </Loading>
+                <BrowserCurrentRound fallback={<FetchingRound />} />
             </section>
+            <BrowserOpenedCoupons />
         </main>
     );
-}
-
-function FetchingRound() {
-    return <p>Hämtar omgången …</p>;
 }

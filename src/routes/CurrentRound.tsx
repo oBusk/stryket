@@ -1,12 +1,33 @@
 import { revalidate, useNavigate } from "@solidjs/router";
-import { createMemo, createSignal, Show } from "solid-js";
+import { createMemo, createSignal, Errored, Loading, Show } from "solid-js";
 
 import { createCoupon } from "../coupon/couponQuery";
 import { Deadline } from "../round/Deadline";
 import { roundName } from "../round/round";
 import { currentRoundQuery } from "../round/roundQuery";
+import { couponPath } from "./couponPath";
 
+/**
+ * The round to create a coupon for. It waits and fails by itself: a boundary around it on the
+ * page would make everything else that only the browser renders wait for Svenska Spel too.
+ */
 export function CurrentRound() {
+    return (
+        <Errored
+            fallback={<p>Vi når inte Svenska Spel just nu, så det går inte att skapa en kupong.</p>}
+        >
+            <Loading fallback={<FetchingRound />}>
+                <OpenRound />
+            </Loading>
+        </Errored>
+    );
+}
+
+export function FetchingRound() {
+    return <p>Hämtar omgången …</p>;
+}
+
+function OpenRound() {
     const round = createMemo(() => currentRoundQuery());
 
     return (
@@ -35,7 +56,7 @@ function CreateCouponButton(props: { roundNumber: number }) {
         } finally {
             if (!id) setCreating(false);
         }
-        if (id) navigate(`/kupong/${id}`);
+        if (id) navigate(couponPath(id));
         // The round on screen is no longer the current one, so show the one that is.
         else revalidate(currentRoundQuery.key);
     }
