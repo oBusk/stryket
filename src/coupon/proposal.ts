@@ -38,3 +38,12 @@ export interface CouponSummary {
 export function toggleSign(pick: Pick, sign: Sign): Pick {
     return SIGNS.filter((s) => (s === sign) !== pick.includes(s));
 }
+
+/**
+ * Whether at least two people have picked a match, and all of them chose exactly the same
+ * signs. Those who have not picked it are ignored.
+ */
+export function isAgreed(picks: Pick[]): boolean {
+    const [first, ...rest] = picks.filter((pick) => pick.length > 0).map((pick) => pick.join(""));
+    return rest.length > 0 && rest.every((pick) => pick === first);
+}

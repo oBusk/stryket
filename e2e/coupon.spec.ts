@@ -123,11 +123,14 @@ test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }
     await createCoupon(page);
 
     const signs = signsOf(page, "Newcastle – Manchester City");
-    await expect(signs).toHaveText([
-        /^1\s*4,00\s*26 % av folket$/,
-        /^X\s*4,20\s*26 % av folket$/,
-        /^2\s*1,88\s*48 % av folket$/,
-    ]);
+    await expect(signs).toHaveText(
+        [
+            /^1\s*4,00\s*26 % av folket$/,
+            /^X\s*4,20\s*26 % av folket$/,
+            /^2\s*1,88\s*48 % av folket$/,
+        ],
+        { useInnerText: true },
+    );
     for (const [index, share] of [0.26, 0.26, 0.48].entries()) {
         const sign = await signs.nth(index).boundingBox();
         const bar = await signs.nth(index).getByTestId("svenska-folket-bar").boundingBox();
@@ -141,7 +144,7 @@ test("leaves out odds and Svenska folket that aren't published", async ({ page, 
     await createCoupon(page);
 
     const signs = signsOf(page, "Newcastle – Manchester City");
-    await expect(signs).toHaveText(["1", "X", "2"]);
+    await expect(signs).toHaveText(["1", "X", "2"], { useInnerText: true });
     await expect(page.getByTestId("svenska-folket-bar")).toHaveCount(0);
 });
 
