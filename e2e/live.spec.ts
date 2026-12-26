@@ -267,6 +267,28 @@ test("there is no live connection to an unknown coupon", async ({ server }) => {
     expect(response.status).toBe(404);
 });
 
+test("joins and picks while the connection is lost", async ({ page, friend }) => {
+    const connection = await controlConnection(page);
+    await connection.lose();
+    await signButton(friend, NEWCASTLE, "1").click();
+    await expectSaved(friend);
+
+    // Someone who is already on the coupon, with a pick this page hasn't heard of.
+    await join(page, "Bo");
+    await expect(page.getByText("Du är Bo", { exact: true })).toBeVisible();
+    await expectSigns(page, NEWCASTLE, "1");
+
+    await join(page, "Cia");
+    await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
+    await signButton(page, NEWCASTLE, "X").click();
+    await expectOthers(friend, NEWCASTLE, "Cia X");
+
+    connection.restore();
+    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
+    await expectSigns(page, NEWCASTLE, "X");
+});
+
 test("connects in browsers that only accept a full WebSocket address", async ({ page, friend }) => {
     // Safari before 17.3, Chrome before 125 and Firefox before 124.
     await page.addInitScript(`

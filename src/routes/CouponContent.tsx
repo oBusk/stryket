@@ -1,24 +1,31 @@
-import { createMemo, createSignal, onSettled, Show, until } from "solid-js";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
 
 import { couponStateQuery, joinCoupon, reconnect } from "../coupon/couponQuery";
 import { createPicks } from "../coupon/createPicks";
+import type { Joined } from "../coupon/proposal";
 import { rememberedParticipant, rememberParticipant } from "../coupon/rememberedParticipant";
 import type { Match, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
 import { JoinDialog } from "./JoinDialog";
 
-const JOINED_WITHIN_MS = 10_000;
-
 /** The coupon's matches, and who you are on it. */
 export function CouponContent(props: { couponId: string; matches: Match[] }) {
     const state = createMemo(() => couponStateQuery(props.couponId));
     const [myId, setMyId] = createSignal(() => rememberedParticipant(props.couponId));
-    const me = createMemo(() => state().participants.find(({ id }) => id === myId()));
+    const [joined, setJoined] = createSignal<Joined>();
+    const me = createMemo(() => {
+        const { version, participants } = state();
+        // Joining works without a live connection, so the state may not include it yet.
+        const answer = joined();
+        if (answer?.participant.id === myId() && version < answer.version)
+            return answer.participant;
+        return participants.find(({ id }) => id === myId());
+    });
     const [askingName, setAskingName] = createSignal(false);
 
     const picks = createPicks({
         couponId: () => props.couponId,
-        participantId: () => me()?.id,
+        participant: me,
         state,
     });
 
@@ -36,13 +43,10 @@ export function CouponContent(props: { couponId: string; matches: Match[] }) {
         else setAskingName(true);
     }
 
-    /** Joins, and waits until the coupon on screen has the participant. Returns their id. */
     async function join(name: string): Promise<string> {
-        const joinedId = await joinCoupon(props.couponId, name);
-        await until(() => state().participants.some(({ id }) => id === joinedId), {
-            timeout: JOINED_WITHIN_MS,
-        });
-        return joinedId;
+        const answer = await joinCoupon(props.couponId, name);
+        setJoined(answer);
+        return answer.participant.id;
     }
 
     function becomeParticipant(id: string) {

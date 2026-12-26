@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 
 import { type Round, SIGNS } from "../round/round";
 import { PING, PONG } from "./liveProtocol";
-import type { CouponState, Pick } from "./proposal";
+import type { CouponState, Joined, Pick } from "./proposal";
 
 /**
  * A group's shared page for one round, see docs/adr/0001-coupon-as-durable-object.md.
@@ -39,20 +39,19 @@ export class Coupon extends DurableObject {
         return new Response(null, { status: 101, webSocket: client });
     }
 
-    /** Adds a participant, or finds the one who already has the name. Returns their id. */
-    join(name: string): string {
+    /** Adds a participant, or finds the one who already has the name. */
+    join(name: string): Joined {
         this.#existingRound();
         const trimmed = name.trim();
         if (!trimmed) throw new Error("A participant needs a name");
 
         const state = this.#getState();
         const existing = state.participants.find((p) => sameName(p.name, trimmed));
-        if (existing) return existing.id;
+        if (existing) return { participant: existing, version: state.version };
 
         const participant = { id: crypto.randomUUID(), name: trimmed, picks: {} };
         state.participants.push(participant);
-        this.#save(state);
-        return participant.id;
+        return { participant, version: this.#save(state) };
     }
 
     /**
