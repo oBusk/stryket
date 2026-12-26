@@ -1,11 +1,11 @@
-import { query, revalidate } from "@solidjs/router";
+import { liveQuery, query, revalidate } from "@solidjs/router";
 import { respond } from "@solidjs/web";
 import { exports } from "cloudflare:workers";
 
 import { fetchOpenRound } from "../round/openRound";
 import type { Round } from "../round/round";
-import type { Joined } from "./Coupon";
-import type { CouponState, Pick } from "./proposal";
+import { connectToCoupon } from "./liveCoupon";
+import type { Pick } from "./proposal";
 
 /** The coupon's own copy of its round, or null if there is no such coupon. */
 export const couponRoundQuery = query(async (id: string): Promise<Round | null> => {
@@ -13,11 +13,16 @@ export const couponRoundQuery = query(async (id: string): Promise<Round | null> 
     return exports.Coupon.getByName(id).getRound();
 }, "couponRound");
 
-/** Who is on the coupon and what they have picked. */
-export const couponStateQuery = query(async (id: string): Promise<CouponState> => {
-    "use server";
-    return exports.Coupon.getByName(id).getState();
-}, "couponState");
+/**
+ * Who is on the coupon and what they have picked, kept up to date while something on the page
+ * reads it. After a lost connection it reconnects by itself, and `status` tells which it is.
+ */
+export const couponStateQuery = liveQuery(connectToCoupon, "couponState");
+
+/** Fetches the coupon's state again over a new connection, without waiting to reconnect. */
+export function reconnect(id: string): void {
+    revalidate(couponStateQuery.keyFor(id));
+}
 
 /**
  * Creates a coupon for the current round and returns its id. Returns null if that isn't the
@@ -35,12 +40,6 @@ export async function createCoupon(roundNumber: number): Promise<string | null> 
 
 /** Joins with a new name, or as the participant who already has it. Returns their id. */
 export async function joinCoupon(id: string, name: string): Promise<string> {
-    const { participantId, state } = await sendJoin(id, name);
-    showState(id, state);
-    return participantId;
-}
-
-async function sendJoin(id: string, name: string): Promise<Joined> {
     "use server";
     return changed(await exports.Coupon.getByName(id).join(name));
 }
@@ -55,43 +54,11 @@ export async function savePick(
     match: number,
     pick: Pick,
 ): Promise<number> {
-    const state = await sendPick(id, participantId, match, pick);
-    showState(id, state);
-    return state.version;
-}
-
-async function sendPick(
-    id: string,
-    participantId: string,
-    match: number,
-    pick: Pick,
-): Promise<CouponState> {
     "use server";
     return changed(await exports.Coupon.getByName(id).setPick(participantId, match, pick));
 }
 
-/** Answers a change with the new state, so the page has no reason to fetch its data again. */
+/** Answers a change. The new state arrives live, so the page has no reason to fetch anything. */
 function changed<T>(answer: T): T {
     return respond(answer, { revalidate: [] });
-}
-
-/** Gives a state to everything that reads `couponStateQuery`, unless they have a newer one. */
-function showState(id: string, state: CouponState): void {
-    const key = couponStateQuery.keyFor(id);
-    const cached = cachedState(key);
-    // Without a cached state nobody is reading it, and the next reader asks the server.
-    if (!cached || cached.version >= state.version) return;
-    query.set(key, state);
-    // Not forced, so readers take the state above instead of asking the server.
-    revalidate(key, false);
-}
-
-function cachedState(key: string): CouponState | undefined {
-    try {
-        return query.get(key);
-    } catch {
-        // The router throws for a key it has no entry for, and it removes entries that
-        // haven't been read for a few minutes.
-        return undefined;
-    }
 }
