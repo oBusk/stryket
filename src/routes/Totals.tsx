@@ -5,7 +5,10 @@ import type { Round } from "../round/round";
 
 const numberFormat = new Intl.NumberFormat("sv-SE");
 
-/** What a proposal adds up to, like "48 rader · 48 kr · 11 av 13 matcher". */
+/**
+ * What a proposal adds up to, like "48 rader · 48 kr · 11 av 13 matcher", and whether that
+ * includes something the others can't see.
+ */
 export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
     const totals = createMemo(() => {
         const { matches, rowPrice } = props.round;
@@ -15,11 +18,18 @@ export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
         );
     });
 
+    const unsaved = () =>
+        props.round.matches.some(({ number }) => props.proposal.statusOf(number) === "failed");
+
     return (
         <p class="text-sm">
             {`${numberFormat.format(totals().rows)} ${totals().rows === 1 ? "rad" : "rader"} · ` +
                 `${numberFormat.format(totals().cost)} kr · ` +
                 `${totals().picked} av ${props.round.matches.length} matcher`}
+            <Show when={unsaved()}>
+                {" · "}
+                <strong>Inte sparat</strong>
+            </Show>
         </p>
     );
 }

@@ -1,13 +1,20 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, HULL, holdSaves, join, NEWCASTLE, signButton } from "./couponPage";
+import {
+    createCoupon,
+    HULL,
+    holdSaves,
+    join,
+    NEWCASTLE,
+    onSave,
+    participants,
+    signButton,
+} from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect } from "./fixtures";
 import { openCoupon, test } from "./twoPeople";
 
 const heading = (page: Page) => page.locator("header");
-const participants = (page: Page) =>
-    page.getByRole("region", { name: "Deltagare" }).getByRole("listitem");
 
 test("your totals change as soon as you tap", async ({ page, friend }) => {
     await expect(heading(page)).toContainText("0 rader · 0 kr · 0 av 13 matcher");
@@ -62,6 +69,25 @@ test("the cost uses the round's row price", async ({ page, svenskaSpel }) => {
 
     await expect(heading(page)).toContainText("2 rader · 4 kr · 1 av 13 matcher");
     await expect(participants(page)).toHaveText("Åsa (du) 2 rader · 4 kr · 1 av 13 matcher");
+});
+
+test("the totals say when they include a pick that isn't saved", async ({ page, friend }) => {
+    await onSave(page, (route) => route.abort());
+    await signButton(page, NEWCASTLE, "1").click();
+
+    await expect(heading(page)).toContainText("1 rad · 1 kr · 1 av 13 matcher · Inte sparat");
+    await expect(participants(page)).toHaveText([
+        "Åsa (du) 1 rad · 1 kr · 1 av 13 matcher · Inte sparat",
+        "Bo 0 rader · 0 kr · 0 av 13 matcher",
+    ]);
+    await expect(participants(friend).last()).toHaveText("Åsa 0 rader · 0 kr · 0 av 13 matcher");
+
+    await page.unroute("**/_server/**");
+    await page.getByRole("button", { name: "Försök igen" }).click();
+
+    await expect(participants(friend).last()).toHaveText("Åsa 1 rad · 1 kr · 1 av 13 matcher");
+    await expect(participants(page).first()).toHaveText("Åsa (du) 1 rad · 1 kr · 1 av 13 matcher");
+    await expect(heading(page)).not.toContainText("Inte sparat");
 });
 
 test("without a name there are no totals of your own", async ({ page, svenskaSpel }) => {
