@@ -4,6 +4,7 @@ import {
     createCoupon,
     expectSaved,
     expectSigns,
+    expectVotes,
     join,
     matchArticle,
     NEWCASTLE,
@@ -206,10 +207,12 @@ for (const trouble of ["error", "silence"] as const) {
         await join(friend, "Bo");
         await signButton(friend, NEWCASTLE, "1").click();
         await expectSaved(friend);
-        await expectSigns(friend, NEWCASTLE, "1");
+        await expectVotes(page, NEWCASTLE, "Bo", "1");
         await friend.close();
 
-        // Someone who has odds on screen keeps them, until there are new ones.
+        // Someone who has odds on screen keeps them, until there are new ones. Nothing is said
+        // about it.
+        const before = await page.locator("body").innerText();
         const answered = page.waitForEvent("requestfinished", {
             predicate: (request) => request.url().includes("fetchCouponOdds"),
             timeout: 15_000,
@@ -217,6 +220,7 @@ for (const trouble of ["error", "silence"] as const) {
         await page.clock.fastForward(ASK_EVERY);
         await answered;
         await expectFirstValues(page);
+        expect(await page.locator("body").innerText()).toBe(before);
 
         svenskaSpel.comeBack();
         svenskaSpel.openRounds({ ...WEEK_52, ...NEW_VALUES });
