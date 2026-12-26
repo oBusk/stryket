@@ -11,6 +11,14 @@ export interface Participant {
     picks: Record<number, Pick>;
 }
 
+/** Someone's proposal as the page shows it. Yours includes taps that aren't saved yet. */
+export interface ShownProposal {
+    /** The participant's id. */
+    id: string;
+    name: string;
+    pickOf: (match: number) => Pick;
+}
+
 /** Everything on a coupon that its participants change, and whether they still can. */
 export interface CouponState {
     /** Goes up with every change, so that of two states it's clear which is newer. */

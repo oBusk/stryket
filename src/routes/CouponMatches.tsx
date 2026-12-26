@@ -2,7 +2,7 @@ import { createMemo, createUniqueId, For, Show } from "solid-js";
 
 import type { Picks } from "../coupon/createPicks";
 import { shortNames } from "../coupon/names";
-import { isAgreed, type Participant, type Pick } from "../coupon/proposal";
+import { isAgreed, type Pick, type ShownProposal } from "../coupon/proposal";
 import { type Match, type Sign, SIGNS } from "../round/round";
 
 const oddsFormat = new Intl.NumberFormat("sv-SE", {
@@ -24,19 +24,21 @@ interface Vote {
 export function CouponMatches(props: {
     matches: Match[];
     picks: Picks;
-    /** The participants other than you. */
-    others: Participant[];
+    /** Missing until you have chosen a name. */
+    yours?: ShownProposal;
+    /** In the order they joined. */
+    others: ShownProposal[];
     locked: boolean;
     onTap: (match: number, sign: Sign) => void;
 }) {
     /** You first, and then the others in the order they joined. */
     function votesOn(match: number): Vote[] {
         const everyone = [
-            { name: YOU, isYou: true, pick: props.picks.pickOf(match) },
-            ...props.others.map(({ name, picks }) => ({
+            { name: YOU, isYou: true, pick: props.yours?.pickOf(match) ?? [] },
+            ...props.others.map(({ name, pickOf }) => ({
                 name,
                 isYou: false,
-                pick: picks[match] ?? [],
+                pick: pickOf(match),
             })),
         ];
         // Including "Du", so that nobody else is shortened to that.
@@ -81,7 +83,10 @@ export function CouponMatches(props: {
                                     <li class="grid">
                                         <SignButton
                                             sign={sign}
-                                            chosen={props.picks.pickOf(match.number).includes(sign)}
+                                            chosen={
+                                                props.yours?.pickOf(match.number).includes(sign) ??
+                                                false
+                                            }
                                             odds={match.odds?.[sign]}
                                             svenskaFolket={match.svenskaFolket?.[sign]}
                                             disabled={props.locked}

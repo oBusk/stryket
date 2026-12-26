@@ -3,7 +3,7 @@ import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-j
 import { couponStateQuery, joinCoupon, reconnect } from "../coupon/couponQuery";
 import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
-import type { Joined } from "../coupon/proposal";
+import type { Joined, ShownProposal } from "../coupon/proposal";
 import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
@@ -35,6 +35,19 @@ export function CouponContent(props: { couponId: string; round: Round }) {
         participant: me,
         state,
     });
+    const yours = createMemo((): ShownProposal | undefined => {
+        const participant = me();
+        return participant && { id: participant.id, name: participant.name, pickOf: picks.pickOf };
+    });
+    const others = createMemo((): ShownProposal[] =>
+        state()
+            .participants.filter(({ id }) => id !== me()?.id)
+            .map((other) => ({
+                id: other.id,
+                name: other.name,
+                pickOf: (match) => other.picks[match] ?? [],
+            })),
+    );
 
     // While a phone was locked its connection may have died, or be waiting to be tried again.
     onSettled(() => {
@@ -106,7 +119,8 @@ export function CouponContent(props: { couponId: string; round: Round }) {
             <CouponMatches
                 matches={props.round.matches}
                 picks={picks}
-                others={state().participants.filter(({ id }) => id !== me()?.id)}
+                yours={yours()}
+                others={others()}
                 locked={locked()}
                 onTap={tap}
             />
