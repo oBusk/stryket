@@ -2,7 +2,13 @@ import { createSignal, flush } from "solid-js";
 
 import type { Sign } from "../round/round";
 import { reconnect, savePick } from "./couponQuery";
-import { type CouponState, type Participant, type Pick, toggleSign } from "./proposal";
+import {
+    type CouponState,
+    type Participant,
+    type Pick,
+    type ShownProposal,
+    toggleSign,
+} from "./proposal";
 
 /** A pick made in this tab, shown until the coupon's state includes it or it was refused. */
 type LocalPick = { pick: Pick } & (
@@ -20,20 +26,14 @@ const saving = new Set<string>();
 /** Participants' ids are unique across coupons, so this is too. */
 const keyFor = (participantId: string, match: number) => `${participantId}/${match}`;
 
-export type Picks = ReturnType<typeof createPicks>;
-
 /**
- * The picks of one participant, which change on screen at once and are then saved. The next
- * tap builds on what the screen shows, so quick taps all count.
+ * The proposals on a coupon with the picks made in this tab, which change on screen at once and
+ * are then saved. The next tap builds on what the screen shows, so quick taps all count.
  *
  * Each match has at most one save on its way. Taps made in the meantime go together in the
  * next one, so an older pick can never arrive last.
  */
-export function createPicks(source: {
-    couponId: () => string;
-    participant: () => Participant | undefined;
-    state: () => CouponState;
-}) {
+export function createPicks(source: { couponId: () => string; state: () => CouponState }) {
     function shownPick(
         local: LocalPick | undefined,
         participant: Participant,
@@ -47,9 +47,11 @@ export function createPicks(source: {
     }
 
     /** Shows the pick that `change` makes from the one on screen, and saves it. */
-    function changePick(match: number, change: (shown: Pick) => Pick): void {
-        const participant = source.participant();
-        if (!participant) return;
+    function changePick(
+        participant: Participant,
+        match: number,
+        change: (shown: Pick) => Pick,
+    ): void {
         const key = keyFor(participant.id, match);
         setLocalPick(key, (local) => ({
             pick: change(shownPick(local, participant, match)),
@@ -59,25 +61,24 @@ export function createPicks(source: {
     }
 
     return {
-        /** What the screen shows for the match. */
-        pickOf(match: number): Pick {
-            const participant = source.participant();
-            if (!participant) return [];
-            return shownPick(localPicks()[keyFor(participant.id, match)], participant, match);
-        },
-
-        statusOf(match: number): LocalPick["status"] {
-            const participant = source.participant();
-            if (!participant) return "saved";
-            return localPicks()[keyFor(participant.id, match)]?.status ?? "saved";
+        /** What the screen shows of the participant's proposal. */
+        proposalOf(participant: Participant): ShownProposal {
+            const localPick = (match: number) => localPicks()[keyFor(participant.id, match)];
+            return {
+                id: participant.id,
+                name: participant.name,
+                pickOf: (match) => shownPick(localPick(match), participant, match),
+                statusOf: (match) => localPick(match)?.status ?? "saved",
+            };
         },
 
         /** Adds the sign to the pick, or removes it if it was chosen. */
-        toggle: (match: number, sign: Sign) =>
-            changePick(match, (shown) => toggleSign(shown, sign)),
+        toggle: (participant: Participant, match: number, sign: Sign) =>
+            changePick(participant, match, (shown) => toggleSign(shown, sign)),
 
         /** Tries again to save a pick that failed. */
-        retry: (match: number) => changePick(match, (shown) => shown),
+        retry: (participant: Participant, match: number) =>
+            changePick(participant, match, (shown) => shown),
     };
 }
 

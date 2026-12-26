@@ -11,12 +11,16 @@ export interface Participant {
     picks: Record<number, Pick>;
 }
 
-/** Someone's proposal as the page shows it. Yours includes taps that aren't saved yet. */
+/** How far a pick made in this tab has come. One made elsewhere is always saved. */
+export type PickStatus = "saving" | "saved" | "failed" | "refused";
+
+/** Someone's proposal as the page shows it, with picks made in this tab that aren't saved yet. */
 export interface ShownProposal {
     /** The participant's id. */
     id: string;
     name: string;
     pickOf: (match: number) => Pick;
+    statusOf: (match: number) => PickStatus;
 }
 
 /** Everything on a coupon that its participants change, and whether they still can. */

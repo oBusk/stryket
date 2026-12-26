@@ -1,6 +1,5 @@
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 
-import type { Picks } from "../coupon/createPicks";
 import { shortNames } from "../coupon/names";
 import { isAgreed, type Pick, type ShownProposal } from "../coupon/proposal";
 import { type Match, type Sign, SIGNS } from "../round/round";
@@ -23,13 +22,14 @@ interface Vote {
 
 export function CouponMatches(props: {
     matches: Match[];
-    picks: Picks;
     /** Missing until you have chosen a name. */
     yours?: ShownProposal;
     /** In the order they joined. */
     others: ShownProposal[];
     locked: boolean;
     onTap: (match: number, sign: Sign) => void;
+    /** Tries again to save a pick that failed. */
+    onRetry: (match: number) => void;
 }) {
     /** You first, and then the others in the order they joined. */
     function votesOn(match: number): Vote[] {
@@ -69,7 +69,7 @@ export function CouponMatches(props: {
                                 >
                                     Alla eniga
                                 </span>
-                                <Show when={props.picks.statusOf(match.number) === "saving"}>
+                                <Show when={props.yours?.statusOf(match.number) === "saving"}>
                                     {/* Most saves are done before this appears. */}
                                     <span class="bg-page text-right transition-opacity delay-1000 duration-0 starting:opacity-0">
                                         Sparar …
@@ -97,7 +97,7 @@ export function CouponMatches(props: {
                                 )}
                             </For>
                         </ul>
-                        <Show when={props.picks.statusOf(match.number) === "failed"}>
+                        <Show when={props.yours?.statusOf(match.number) === "failed"}>
                             <div
                                 role="alert"
                                 class="mt-2 flex items-center justify-between gap-2 font-semibold text-warning"
@@ -105,14 +105,14 @@ export function CouponMatches(props: {
                                 Inte sparat
                                 <button
                                     type="button"
-                                    onClick={() => props.picks.retry(match.number)}
+                                    onClick={() => props.onRetry(match.number)}
                                     class="rounded-lg bg-button px-4 py-2"
                                 >
                                     Försök igen
                                 </button>
                             </div>
                         </Show>
-                        <Show when={props.picks.statusOf(match.number) === "refused"}>
+                        <Show when={props.yours?.statusOf(match.number) === "refused"}>
                             <p role="alert" class="mt-2 font-semibold text-warning">
                                 Ändringen kom för sent och togs bort.
                             </p>

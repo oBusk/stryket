@@ -7,6 +7,7 @@ import {
     holdSaves,
     join,
     NEWCASTLE,
+    participants,
     signButton,
 } from "./couponPage";
 import { expect } from "./fixtures";
@@ -262,6 +263,37 @@ test("joins and picks while the connection is lost", async ({ page, friend }) =>
     await expectVotes(page, NEWCASTLE, "Bo", "1");
     await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
     await expectSigns(page, NEWCASTLE, "X");
+});
+
+test("switching name while the connection is lost keeps what the others did here", async ({
+    page,
+    friend,
+}) => {
+    await expect(participants(friend)).toHaveCount(2);
+    const connection = await controlConnection(page);
+    await connection.lose();
+    await signButton(page, NEWCASTLE, "1").click();
+    await expectSaved(page);
+    await join(page, "Cia");
+    await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
+    await signButton(page, NEWCASTLE, "X").click();
+    await expectSaved(page);
+
+    await page.getByRole("button", { name: "Byt" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("listitem")).toHaveText(["Åsa", "Bo", "Cia"]);
+    await dialog.getByRole("button", { name: "Bo" }).click();
+
+    const everyone = [
+        "Bo (du) 0 rader · 0 kr · 0 av 13 matcher",
+        "Åsa 1 rad · 1 kr · 1 av 13 matcher",
+        "Cia 1 rad · 1 kr · 1 av 13 matcher",
+    ];
+    await expect(participants(page)).toHaveText(everyone);
+    await expectVotes(page, NEWCASTLE, "Cia", "X");
+    connection.restore();
+    await expect(notConnected(page)).toHaveCount(0);
+    await expect(participants(page)).toHaveText(everyone);
 });
 
 test("connects in browsers that only accept a full WebSocket address", async ({ page, friend }) => {

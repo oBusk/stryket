@@ -4,7 +4,7 @@ import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-j
 import { couponStateQuery, joinCoupon, reconnect } from "../coupon/couponQuery";
 import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
-import type { Joined, ShownProposal } from "../coupon/proposal";
+import type { Joined, Participant } from "../coupon/proposal";
 import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
@@ -20,15 +20,21 @@ export function CouponContent(props: {
 }) {
     const state = createMemo(() => couponStateQuery(props.couponId));
     const [myId, setMyId] = createSignal(() => rememberedParticipant(props.couponId));
-    const [joined, setJoined] = createSignal<Joined>();
-    const me = createMemo(() => {
-        const { version, participants } = state();
-        // Joining works without a live connection, so the state may not include it yet.
-        const answer = joined();
-        if (answer?.participant.id === myId() && version < answer.version)
-            return answer.participant;
-        return participants.find(({ id }) => id === myId());
+    /** What joining from this page has answered, for this coupon only. */
+    const [joined, setJoined] = createSignal((): Joined[] => {
+        void props.couponId;
+        return [];
     });
+    /** In the order they joined. */
+    const participants = createMemo((): Participant[] => {
+        const { version, participants } = state();
+        const byId = new Map(participants.map((participant) => [participant.id, participant]));
+        // Joining works without a live connection, so the state may not include it yet.
+        for (const answer of joined())
+            if (version < answer.version) byId.set(answer.participant.id, answer.participant);
+        return [...byId.values()];
+    });
+    const me = createMemo(() => participants().find(({ id }) => id === myId()));
     const [askingName, setAskingName] = createSignal(false);
 
     createEffect(() => props.couponId, rememberOpened);
@@ -39,21 +45,16 @@ export function CouponContent(props: {
 
     const picks = createPicks({
         couponId: () => props.couponId,
-        participant: me,
         state,
     });
-    const yours = createMemo((): ShownProposal | undefined => {
+    const yours = createMemo(() => {
         const participant = me();
-        return participant && { id: participant.id, name: participant.name, pickOf: picks.pickOf };
+        return participant && picks.proposalOf(participant);
     });
-    const others = createMemo((): ShownProposal[] =>
-        state()
-            .participants.filter(({ id }) => id !== me()?.id)
-            .map((other) => ({
-                id: other.id,
-                name: other.name,
-                pickOf: (match) => other.picks[match] ?? [],
-            })),
+    const others = createMemo(() =>
+        participants()
+            .filter(({ id }) => id !== myId())
+            .map(picks.proposalOf),
     );
 
     // While a phone was locked its connection may have died, or be waiting to be tried again.
@@ -66,8 +67,14 @@ export function CouponContent(props: {
     });
 
     function tap(match: number, sign: Sign) {
-        if (me()) picks.toggle(match, sign);
+        const participant = me();
+        if (participant) picks.toggle(participant, match, sign);
         else setAskingName(true);
+    }
+
+    function retry(match: number) {
+        const participant = me();
+        if (participant) picks.retry(participant, match);
     }
 
     async function join(name: string): Promise<string | null> {
@@ -77,7 +84,7 @@ export function CouponContent(props: {
             reconnect(props.couponId);
             return null;
         }
-        setJoined(answer);
+        setJoined((earlier) => [...earlier, answer]);
         return answer.participant.id;
     }
 
@@ -105,7 +112,7 @@ export function CouponContent(props: {
                 <Show
                     when={me()}
                     fallback={
-                        <Show when={!locked() || state().participants.length > 0}>
+                        <Show when={!locked() || participants().length > 0}>
                             <button
                                 type="button"
                                 onClick={() => setAskingName(true)}
@@ -132,11 +139,11 @@ export function CouponContent(props: {
             </div>
             <CouponMatches
                 matches={props.round.matches}
-                picks={picks}
                 yours={yours()}
                 others={others()}
                 locked={locked()}
                 onTap={tap}
+                onRetry={retry}
             />
             <ParticipantList yours={yours()} others={others()} round={props.round} />
             <div role="status" class="sticky bottom-0 z-10 -mx-4">
@@ -149,7 +156,7 @@ export function CouponContent(props: {
             </div>
             <Show when={askingName()}>
                 <JoinDialog
-                    participants={state().participants}
+                    participants={participants()}
                     locked={locked()}
                     onChoose={becomeParticipant}
                     onJoin={join}
