@@ -1,0 +1,61 @@
+// Zed project settings. Needs the "tsgo" and "Oxc" extensions, which can't be required from here.
+{
+    // Languages that oxfmt doesn't handle are left as they are.
+    "format_on_save": "on",
+    "formatter": { "language_server": { "name": "oxfmt" } },
+    "file_types": {
+        "JSON": ["webmanifest"]
+    },
+    "lsp": {
+        // The tsgo extension would download its own TypeScript, so point it to the project's.
+        "typescript-ls": {
+            "binary": {
+                "path": "node",
+                "arguments": ["node_modules/typescript/bin/tsc", "--lsp", "--stdio"]
+            }
+        },
+        "tailwindcss-language-server": {
+            "settings": {
+                // oxlint reports these, through eslint-plugin-better-tailwindcss.
+                "lint": { "cssConflict": "ignore", "suggestCanonicalClasses": "ignore" }
+            }
+        }
+    },
+    "languages": {
+        "TypeScript": {
+            "language_servers": [
+                "typescript-ls",
+                "!vtsls",
+                "!typescript-language-server",
+                "!eslint",
+                "!angular",
+                "..."
+            ],
+            "formatter": [
+                { "code_action": "source.fixAll.oxc" },
+                { "language_server": { "name": "oxfmt" } }
+            ]
+        },
+        "TSX": {
+            "language_servers": [
+                "typescript-ls",
+                "!vtsls",
+                "!typescript-language-server",
+                "!eslint",
+                "..."
+            ],
+            "formatter": [
+                { "code_action": "source.fixAll.oxc" },
+                { "language_server": { "name": "oxfmt" } }
+            ]
+        },
+        "CSS": {
+            // Knows Tailwind's at-rules, such as @theme.
+            "language_servers": [
+                "tailwindcss-intellisense-css",
+                "!vscode-css-language-server",
+                "..."
+            ]
+        }
+    }
+}
