@@ -1,13 +1,13 @@
 import { createSignal, flush } from "solid-js";
 
 import type { Sign } from "../round/round";
-import { savePick } from "./couponQuery";
+import { reconnect, savePick } from "./couponQuery";
 import { type CouponState, type Participant, type Pick, toggleSign } from "./proposal";
 
-/** A pick made in this tab, shown until the coupon's state includes it. */
+/** A pick made in this tab, shown until the coupon's state includes it or it was refused. */
 type LocalPick = { pick: Pick } & (
-    | { status: "saving" | "failed" }
-    /** `savedIn` is the first version of the coupon's state that includes the pick. */
+    | { status: "saving" | "failed" | "refused" }
+    /** `savedIn` is a version of the coupon's state that includes the pick. */
     | { status: "saved"; savedIn: number }
 );
 
@@ -40,7 +40,9 @@ export function createPicks(source: {
         match: number,
     ): Pick {
         const { version } = source.state();
-        if (local && !(local.status === "saved" && version >= local.savedIn)) return local.pick;
+        const settled =
+            local?.status === "refused" || (local?.status === "saved" && version >= local.savedIn);
+        if (local && !settled) return local.pick;
         return participant.picks[match] ?? [];
     }
 
@@ -91,12 +93,18 @@ async function save(couponId: string, participantId: string, match: number): Pro
     saving.add(key);
     try {
         let pick: Pick;
-        let savedIn: number;
+        let savedIn: number | null;
         do {
             ({ pick } = localPicks()[key]);
             savedIn = await savePick(couponId, participantId, match, pick);
         } while (localPicks()[key].pick !== pick);
-        setLocalPick(key, () => ({ pick, status: "saved", savedIn }));
+        if (savedIn !== null) {
+            setLocalPick(key, () => ({ pick, status: "saved", savedIn }));
+        } else {
+            setLocalPick(key, () => ({ pick, status: "refused" }));
+            // This page didn't know that the coupon is locked. A new connection tells it.
+            reconnect(couponId);
+        }
     } catch {
         const { pick } = localPicks()[key];
         setLocalPick(key, () => ({ pick, status: "failed" }));

@@ -1,8 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 
-import { type Round, roundName, SIGNS } from "../round/round";
+import { hasClosed, type Round, roundName, SIGNS } from "../round/round";
 import { PING, PONG } from "./liveProtocol";
 import type { CouponState, CouponSummary, Joined, Pick } from "./proposal";
+
+/** What is stored. Whether the coupon is locked follows from its round. */
+type StoredState = Omit<CouponState, "locked">;
 
 /**
  * A group's shared page for one round, see docs/adr/0001-coupon-as-durable-object.md.
@@ -37,7 +40,8 @@ export class Coupon extends DurableObject {
 
     /** Opens a live connection, which gets the whole state now and after every change. */
     override fetch(request: Request): Response {
-        if (!this.getRound()) return new Response("There is no such coupon", { status: 404 });
+        const round = this.getRound();
+        if (!round) return new Response("There is no such coupon", { status: 404 });
         if (request.headers.get("Upgrade") !== "websocket")
             return new Response("Expected a WebSocket", { status: 426 });
 
@@ -45,19 +49,23 @@ export class Coupon extends DurableObject {
         // Not `server.accept()`: that would keep the coupon in memory, which the free plan
         // limits, for as long as anyone has it open.
         this.ctx.acceptWebSocket(server);
-        server.send(JSON.stringify(this.#getState()));
+        send(server, { ...this.#getState(), locked: hasClosed(round.closesAt) });
         return new Response(null, { status: 101, webSocket: client });
     }
 
-    /** Adds a participant, or finds the one who already has the name. */
-    join(name: string): Joined {
-        this.#existingRound();
+    /**
+     * Finds the participant who has the name, or adds one. Returns null if the name is new and
+     * the coupon is locked.
+     */
+    join(name: string): Joined | null {
+        const { closesAt } = this.#existingRound();
         const trimmed = name.trim();
         if (!trimmed) throw new Error("A participant needs a name");
 
         const state = this.#getState();
         const existing = state.participants.find((p) => sameName(p.name, trimmed));
         if (existing) return { participant: existing, version: state.version };
+        if (hasClosed(closesAt)) return null;
 
         const participant = { id: crypto.randomUUID(), name: trimmed, picks: {} };
         state.participants.push(participant);
@@ -66,10 +74,11 @@ export class Coupon extends DurableObject {
 
     /**
      * Replaces the participant's pick for a match, or removes it if `pick` is empty. Returns
-     * the version of the state that this gave.
+     * a version of the state that includes the pick, or null if the coupon is locked without it.
      */
-    setPick(participantId: string, match: number, pick: Pick): number {
-        if (!this.#existingRound().matches.some(({ number }) => number === match))
+    setPick(participantId: string, match: number, pick: Pick): number | null {
+        const { matches, closesAt } = this.#existingRound();
+        if (!matches.some(({ number }) => number === match))
             throw new Error("There is no such match in the round");
         const state = this.#getState();
         const participant = state.participants.find(({ id }) => id === participantId);
@@ -77,23 +86,30 @@ export class Coupon extends DurableObject {
 
         // Leaves out anything that isn't a sign, and puts the rest in order.
         const signs = SIGNS.filter((sign) => pick.includes(sign));
+        if (hasClosed(closesAt)) {
+            // An earlier answer may have been lost, and then the pick is already here.
+            const stored = participant.picks[match] ?? [];
+            return stored.join() === signs.join() ? state.version : null;
+        }
         if (signs.length > 0) participant.picks[match] = signs;
         else delete participant.picks[match];
         return this.#save(state);
     }
 
-    #getState(): CouponState {
-        return this.ctx.storage.kv.get<CouponState>("state") ?? { version: 0, participants: [] };
+    #getState(): StoredState {
+        return this.ctx.storage.kv.get<StoredState>("state") ?? { version: 0, participants: [] };
     }
 
-    /** Stores a changed state, sends it to everyone connected, and returns its new version. */
-    #save(state: CouponState): number {
+    /**
+     * Stores a change to a coupon that isn't locked, sends it to everyone connected, and
+     * returns its new version.
+     */
+    #save(state: StoredState): number {
         const saved = { ...state, version: state.version + 1 };
         this.ctx.storage.kv.put("state", saved);
-        const message = JSON.stringify(saved);
         for (const socket of this.ctx.getWebSockets())
             // Sending to one that is closing could throw, and the change is already stored.
-            if (socket.readyState === WebSocket.OPEN) socket.send(message);
+            if (socket.readyState === WebSocket.OPEN) send(socket, { ...saved, locked: false });
         return saved.version;
     }
 
@@ -102,6 +118,10 @@ export class Coupon extends DurableObject {
         if (!round) throw new Error("There is no such coupon");
         return round;
     }
+}
+
+function send(socket: WebSocket, state: CouponState): void {
+    socket.send(JSON.stringify(state));
 }
 
 function sameName(a: string, b: string): boolean {

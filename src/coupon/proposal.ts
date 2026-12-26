@@ -11,12 +11,14 @@ export interface Participant {
     picks: Record<number, Pick>;
 }
 
-/** Everything on a coupon that its participants change. */
+/** Everything on a coupon that its participants change, and whether they still can. */
 export interface CouponState {
     /** Goes up with every change, so that of two states it's clear which is newer. */
     version: number;
     /** In the order they joined. */
     participants: Participant[];
+    /** Whether betting had closed by the server's clock when this was sent. */
+    locked: boolean;
 }
 
 /** What joining gives: you, and a version of the coupon's state that includes you. */

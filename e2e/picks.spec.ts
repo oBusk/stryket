@@ -6,6 +6,7 @@ import {
     expectSigns,
     holdSaves,
     join,
+    NEWCASTLE,
     onSave,
     signButton,
     signsOf,
@@ -13,7 +14,6 @@ import {
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
-const NEWCASTLE = "Newcastle – Manchester City";
 const HULL = "Hull – Liverpool";
 
 test.beforeEach(({ svenskaSpel }) => svenskaSpel.openRounds(WEEK_52));

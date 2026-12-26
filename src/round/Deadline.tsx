@@ -1,3 +1,5 @@
+import { createClosed } from "./createClosed";
+
 const deadlineFormat = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Stockholm",
     weekday: "long",
@@ -7,11 +9,14 @@ const deadlineFormat = new Intl.DateTimeFormat("sv-SE", {
     minute: "2-digit",
 });
 
-/** Says when betting closes, like "Stänger lördag 26 december kl. 15.59". */
+/** Says when betting closes or closed, like "Stänger lördag 26 december kl. 15.59". */
 export function Deadline(props: { closesAt: string }) {
+    const closed = createClosed(() => props.closesAt);
+
     return (
         <p>
-            Stänger <time datetime={props.closesAt}>{formatDeadline(props.closesAt)}</time>
+            {closed() ? "Stängde" : "Stänger"}{" "}
+            <time datetime={props.closesAt}>{formatDeadline(props.closesAt)}</time>
         </p>
     );
 }

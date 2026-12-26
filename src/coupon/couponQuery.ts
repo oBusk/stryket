@@ -48,22 +48,25 @@ export async function createCoupon(roundNumber: number): Promise<string | null> 
     return id;
 }
 
-/** Joins with a new name, or as the participant who already has it. */
-export async function joinCoupon(id: string, name: string): Promise<Joined> {
+/**
+ * Joins with a new name, or as the participant who already has it. Returns null if the name is
+ * new and the coupon is locked.
+ */
+export async function joinCoupon(id: string, name: string): Promise<Joined | null> {
     "use server";
     return changed(await exports.Coupon.getByName(id).join(name));
 }
 
 /**
- * Saves a participant's pick for a match, and returns the first version of the coupon's state
- * that includes it.
+ * Saves a participant's pick for a match, and returns a version of the coupon's state that
+ * includes it, or null if it was refused because the coupon is locked.
  */
 export async function savePick(
     id: string,
     participantId: string,
     match: number,
     pick: Pick,
-): Promise<number> {
+): Promise<number | null> {
     "use server";
     return changed(await exports.Coupon.getByName(id).setPick(participantId, match, pick));
 }

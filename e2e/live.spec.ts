@@ -7,12 +7,11 @@ import {
     holdSaves,
     join,
     matchArticle,
+    NEWCASTLE,
     signButton,
 } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test as base } from "./fixtures";
-
-const NEWCASTLE = "Newcastle – Manchester City";
 
 /** `page` is Åsa's, and `friend` is Bo's page with the same coupon open. */
 const test = base.extend<{ friend: Page }>({

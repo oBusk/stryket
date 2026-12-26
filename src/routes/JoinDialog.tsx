@@ -6,13 +6,16 @@ import type { Participant } from "../coupon/proposal";
 export function JoinDialog(props: {
     participants: Participant[];
     onChoose: (participantId: string) => void;
-    /** Adds the name and returns the participant's id, or fails if that wasn't possible. */
-    onJoin: (name: string) => Promise<string>;
+    /** Whether the coupon is locked, which leaves only the names already on it. */
+    locked: boolean;
+    /** Adds the name and returns the participant's id, or null if the coupon was locked. */
+    onJoin: (name: string) => Promise<string | null>;
     onClose: () => void;
 }) {
     const headingId = createUniqueId();
     const [joining, setJoining] = createSignal(false);
     const [failed, setFailed] = createSignal(false);
+    const [refused, setRefused] = createSignal(false);
     let dialog!: HTMLDialogElement;
 
     onSettled(() => dialog.showModal());
@@ -25,7 +28,8 @@ export function JoinDialog(props: {
         try {
             const participantId = await props.onJoin(name);
             // Closing the dialog in the meantime means having changed your mind.
-            if (dialog.open) props.onChoose(participantId);
+            if (!participantId) setRefused(true);
+            else if (dialog.open) props.onChoose(participantId);
         } catch {
             setFailed(true);
         } finally {
@@ -68,44 +72,68 @@ export function JoinDialog(props: {
                         )}
                     </For>
                 </ul>
-                <p class="mt-4 flex items-center gap-3 text-sm before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-                    eller
-                </p>
             </Show>
-            <form onSubmit={join} class="mt-4">
-                <label class="block">
-                    <span class="font-semibold">Nytt namn</span>
-                    <input
-                        name="name"
-                        required
-                        pattern=".*\S.*"
-                        title="Skriv ditt namn"
-                        autocomplete="off"
-                        class="mt-1 w-full rounded-lg border-2 border-line p-3"
-                    />
-                </label>
-                <Show when={failed()}>
-                    <p role="alert" class="mt-2 font-semibold text-warning">
-                        Det gick inte att gå med. Försök igen.
+            <Show
+                when={!props.locked && !refused()}
+                fallback={<NoNewNames onClose={() => dialog.close()} />}
+            >
+                <Show when={props.participants.length > 0}>
+                    <p class="mt-4 flex items-center gap-3 text-sm before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+                        eller
                     </p>
                 </Show>
-                <div class="mt-3 grid grid-cols-2 gap-2">
-                    <button
-                        type="button"
-                        onClick={() => dialog.close()}
-                        class="rounded-lg bg-button p-3 font-semibold"
-                    >
-                        Avbryt
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={joining()}
-                        class="rounded-lg bg-brand p-3 font-semibold text-on-brand disabled:opacity-60"
-                    >
-                        Gå med
-                    </button>
-                </div>
-            </form>
+                <form onSubmit={join} class="mt-4">
+                    <label class="block">
+                        <span class="font-semibold">Nytt namn</span>
+                        <input
+                            name="name"
+                            required
+                            pattern=".*\S.*"
+                            title="Skriv ditt namn"
+                            autocomplete="off"
+                            class="mt-1 w-full rounded-lg border-2 border-line p-3"
+                        />
+                    </label>
+                    <Show when={failed()}>
+                        <p role="alert" class="mt-2 font-semibold text-warning">
+                            Det gick inte att gå med. Försök igen.
+                        </p>
+                    </Show>
+                    <div class="mt-3 grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            onClick={() => dialog.close()}
+                            class="rounded-lg bg-button p-3 font-semibold"
+                        >
+                            Avbryt
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={joining()}
+                            class="rounded-lg bg-brand p-3 font-semibold text-on-brand disabled:opacity-60"
+                        >
+                            Gå med
+                        </button>
+                    </div>
+                </form>
+            </Show>
         </dialog>
+    );
+}
+
+function NoNewNames(props: { onClose: () => void }) {
+    return (
+        <>
+            <p role="status" class="mt-4">
+                Kupongen är låst, så det går inte att lägga till nya namn.
+            </p>
+            <button
+                type="button"
+                onClick={() => props.onClose()}
+                class="mt-3 w-full rounded-lg bg-button p-3 font-semibold"
+            >
+                Avbryt
+            </button>
+        </>
     );
 }

@@ -1,5 +1,7 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
+export const NEWCASTLE = "Newcastle – Manchester City";
+
 /** Creates a coupon for the current round, the way a visitor does, and stays on it. */
 export async function createCoupon(page: Page): Promise<void> {
     await page.goto("/");
