@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 
 import { hasClosed, type Round, roundName, SIGNS } from "../round/round";
 import { PING, PONG } from "./liveProtocol";
+import { sameName } from "./names";
 import type { CouponState, CouponSummary, Joined, Pick } from "./proposal";
 
 /** What is stored. Whether the coupon is locked follows from its round. */
@@ -122,9 +123,4 @@ export class Coupon extends DurableObject {
 
 function send(socket: WebSocket, state: CouponState): void {
     socket.send(JSON.stringify(state));
-}
-
-function sameName(a: string, b: string): boolean {
-    // Phones differ in whether they send Å as one character or as A and a ring.
-    return a.normalize().toLowerCase() === b.normalize().toLowerCase();
 }
