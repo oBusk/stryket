@@ -47,15 +47,15 @@ export function CouponMatches(props: {
     }
 
     return (
-        <For each={props.matches}>
+        <For each={props.matches} keyed={({ number }) => number}>
             {(match) => {
                 const headingId = createUniqueId();
-                const votes = createMemo(() => votesOn(match.number));
+                const votes = createMemo(() => votesOn(match().number));
                 return (
                     <article class="-mx-4 border-b border-line px-4 py-3">
                         <div class="flex items-baseline justify-between gap-2">
                             <h2 id={headingId} class="text-lg font-semibold">
-                                {match.number}. {match.home} – {match.away}
+                                {match().number}. {match().home} – {match().away}
                             </h2>
                             {/* In the same place, so that saving never moves the buttons of a
                                 match that everyone agrees on. */}
@@ -69,7 +69,7 @@ export function CouponMatches(props: {
                                 >
                                     Alla eniga
                                 </span>
-                                <Show when={props.yours?.statusOf(match.number) === "saving"}>
+                                <Show when={props.yours?.statusOf(match().number) === "saving"}>
                                     {/* Most saves are done before this appears. */}
                                     <span class="bg-page text-right transition-opacity delay-1000 duration-0 starting:opacity-0">
                                         Sparar …
@@ -84,20 +84,21 @@ export function CouponMatches(props: {
                                         <SignButton
                                             sign={sign}
                                             chosen={
-                                                props.yours?.pickOf(match.number).includes(sign) ??
-                                                false
+                                                props.yours
+                                                    ?.pickOf(match().number)
+                                                    .includes(sign) ?? false
                                             }
-                                            odds={match.odds?.[sign]}
-                                            svenskaFolket={match.svenskaFolket?.[sign]}
+                                            odds={match().odds?.[sign]}
+                                            svenskaFolket={match().svenskaFolket?.[sign]}
                                             disabled={props.locked}
                                             votes={votes()}
-                                            onTap={() => props.onTap(match.number, sign)}
+                                            onTap={() => props.onTap(match().number, sign)}
                                         />
                                     </li>
                                 )}
                             </For>
                         </ul>
-                        <Show when={props.yours?.statusOf(match.number) === "failed"}>
+                        <Show when={props.yours?.statusOf(match().number) === "failed"}>
                             <div
                                 role="alert"
                                 class="mt-2 flex items-center justify-between gap-2 font-semibold text-warning"
@@ -105,14 +106,14 @@ export function CouponMatches(props: {
                                 Inte sparat
                                 <button
                                     type="button"
-                                    onClick={() => props.onRetry(match.number)}
+                                    onClick={() => props.onRetry(match().number)}
                                     class="rounded-lg bg-button px-4 py-2"
                                 >
                                     Försök igen
                                 </button>
                             </div>
                         </Show>
-                        <Show when={props.yours?.statusOf(match.number) === "refused"}>
+                        <Show when={props.yours?.statusOf(match().number) === "refused"}>
                             <p role="alert" class="mt-2 font-semibold text-warning">
                                 Ändringen kom för sent och togs bort.
                             </p>

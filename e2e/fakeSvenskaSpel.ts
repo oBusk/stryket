@@ -8,13 +8,34 @@ const [draw] = response.draws;
 /** A round that stays open: the app uses the real clock, so its deadline is far away. */
 export const WEEK_52 = { number: 4985, closesAt: "2099-12-26T15:59:00+01:00" };
 
-interface FakeRound {
+export interface FakeRound {
     number: number;
     closesAt: string;
     /** The way Svenska Spel writes it, such as "2,00". It's 1 krona unless a test says otherwise. */
     rowPrice?: string;
     /** Whether odds and Svenska folket are published yet. They are unless this is false. */
     published?: boolean;
+    /** The odds of the first match, for 1, X and 2, the way Svenska Spel writes them. */
+    odds?: [string, string, string];
+    /** Svenska folket for the first match, in percent for 1, X and 2. */
+    svenskaFolket?: [string, string, string];
+}
+
+function signValues([one, x, two]: [string, string, string]) {
+    return { one, x, two };
+}
+
+function drawEventsOf({ published = true, odds, svenskaFolket }: FakeRound): object[] {
+    if (!published) return draw.drawEvents.map((e) => ({ ...e, odds: null, svenskaFolket: null }));
+    const [first, ...rest] = draw.drawEvents;
+    return [
+        {
+            ...first,
+            odds: odds ? signValues(odds) : first.odds,
+            svenskaFolket: svenskaFolket ? signValues(svenskaFolket) : first.svenskaFolket,
+        },
+        ...rest,
+    ];
 }
 
 /** Stands in for Svenska Spel's API. No round is open until a test says so. */
@@ -47,22 +68,23 @@ export class FakeSvenskaSpel {
 
     /** Opens these rounds and no others. The rest of each round is from a real answer. */
     openRounds(...rounds: FakeRound[]): void {
-        this.#draws = rounds.map(
-            ({ number, closesAt, rowPrice = draw.rowPrice, published = true }) => ({
-                ...draw,
-                drawNumber: number,
-                regCloseTime: closesAt,
-                rowPrice,
-                drawEvents: published
-                    ? draw.drawEvents
-                    : draw.drawEvents.map((e) => ({ ...e, odds: null, svenskaFolket: null })),
-            }),
-        );
+        this.#draws = rounds.map((round) => ({
+            ...draw,
+            drawNumber: round.number,
+            regCloseTime: round.closesAt,
+            rowPrice: round.rowPrice ?? draw.rowPrice,
+            drawEvents: drawEventsOf(round),
+        }));
     }
 
     /** From now on answers with an error, or never answers at all. */
     goDown(trouble: "error" | "silence"): void {
         this.#trouble = trouble;
+    }
+
+    /** From now on answers as usual. */
+    comeBack(): void {
+        this.#trouble = null;
     }
 
     reset(): void {

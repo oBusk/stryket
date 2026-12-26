@@ -18,6 +18,9 @@ export interface Round {
     matches: Match[];
 }
 
+/** What the heading of a page says about a round. */
+export type RoundHeading = Pick<Round, "game" | "week" | "closesAt">;
+
 export interface Match {
     number: number;
     home: string;
@@ -39,7 +42,26 @@ export function hasClosed(closesAt: string, now = new Date()): boolean {
     return !isOpen;
 }
 
+/**
+ * The saved round with the odds, Svenska folket and deadline of the latest answer about it.
+ * What the answer leaves out stays as it was.
+ */
+export function withLatest(saved: Round, latest: Round): Round {
+    return {
+        ...saved,
+        closesAt: latest.closesAt,
+        matches: saved.matches.map((match) => {
+            const update = latest.matches.find(({ number }) => number === match.number);
+            return {
+                ...match,
+                odds: update?.odds ?? match.odds,
+                svenskaFolket: update?.svenskaFolket ?? match.svenskaFolket,
+            };
+        }),
+    };
+}
+
 /** What people call the round, like "Stryktipset v 52". */
-export function roundName({ game, week }: Round): string {
+export function roundName({ game, week }: RoundHeading): string {
     return `${GAME_NAMES[game]} v ${week}`;
 }

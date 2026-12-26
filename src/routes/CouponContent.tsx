@@ -6,19 +6,20 @@ import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
 import type { Joined, Participant } from "../coupon/proposal";
 import { createClosed } from "../round/createClosed";
-import type { Round, Sign } from "../round/round";
+import type { Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
 import { JoinDialog } from "./JoinDialog";
+import { RefreshNote } from "./RefreshNote";
 import { ParticipantList, TotalsText } from "./Totals";
 
 /** The coupon's matches, who is on it, and who you are. */
 export function CouponContent(props: {
     couponId: string;
-    round: Round;
     /** Where in the page's heading your totals go. The server renders the rest of it. */
     headingSlot: () => Element;
 }) {
     const state = createMemo(() => couponStateQuery(props.couponId));
+    const round = createMemo(() => state().round);
     const [myId, setMyId] = createSignal(() => rememberedParticipant(props.couponId));
     /** What joining from this page has answered, for this coupon only. */
     const [joined, setJoined] = createSignal((): Joined[] => {
@@ -39,7 +40,7 @@ export function CouponContent(props: {
 
     createEffect(() => props.couponId, rememberOpened);
 
-    const closed = createClosed(() => props.round.closesAt);
+    const closed = createClosed(() => round().closesAt);
     // The device's clock can be slow, but the server refuses changes all the same.
     const locked = () => closed() || state().locked;
 
@@ -99,7 +100,7 @@ export function CouponContent(props: {
             <Show when={yours()}>
                 {(proposal) => (
                     <Portal mount={props.headingSlot()}>
-                        <TotalsText proposal={proposal()} round={props.round} />
+                        <TotalsText proposal={proposal()} round={round()} />
                     </Portal>
                 )}
             </Show>
@@ -137,15 +138,16 @@ export function CouponContent(props: {
                     )}
                 </Show>
             </div>
+            <RefreshNote freshness={state().freshness} />
             <CouponMatches
-                matches={props.round.matches}
+                matches={round().matches}
                 yours={yours()}
                 others={others()}
                 locked={locked()}
                 onTap={tap}
                 onRetry={retry}
             />
-            <ParticipantList yours={yours()} others={others()} round={props.round} />
+            <ParticipantList yours={yours()} others={others()} round={round()} />
             <div role="status" class="sticky bottom-0 z-10 -mx-4">
                 <Show when={couponStateQuery.status(props.couponId) === "reconnecting"}>
                     {/* Most connections are back before this appears. */}

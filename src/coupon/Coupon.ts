@@ -1,12 +1,23 @@
-import { DurableObject } from "cloudflare:workers";
+import { DurableObject, env } from "cloudflare:workers";
 
-import { hasClosed, type Round, roundName, SIGNS } from "../round/round";
+import { fetchLatestRound } from "../round/openRound";
+import { hasClosed, type Round, roundName, SIGNS, withLatest } from "../round/round";
 import { PING, PONG } from "./liveProtocol";
 import { sameName } from "./names";
 import type { CouponState, CouponSummary, Joined, Pick } from "./proposal";
 
-/** What is stored. Whether the coupon is locked follows from its round. */
-type StoredState = Omit<CouponState, "locked">;
+const REFRESH_MS = env.REFRESH_SECONDS * 1_000;
+
+/** Who is on the coupon, and the version of everything on it, stored under "state". */
+type StoredState = Omit<CouponState, "round" | "freshness" | "locked">;
+
+/** When the round was last fetched, in ms since 1970, stored under "refresh". */
+interface Refresh {
+    /** The last attempt, also if it failed. */
+    triedAt: number;
+    /** The last success, or null if it isn't known. */
+    fetchedAt: number | null;
+}
 
 /**
  * A group's shared page for one round, see docs/adr/0001-coupon-as-durable-object.md.
@@ -21,7 +32,9 @@ export class Coupon extends DurableObject {
     }
 
     create(round: Round): void {
+        const now = Date.now();
         this.ctx.storage.kv.put("round", round);
+        this.#putRefresh({ triedAt: now, fetchedAt: now });
     }
 
     /** The coupon's own copy of its round, or null if the coupon was never created. */
@@ -40,7 +53,7 @@ export class Coupon extends DurableObject {
     }
 
     /** Opens a live connection, which gets the whole state now and after every change. */
-    override fetch(request: Request): Response {
+    override async fetch(request: Request): Promise<Response> {
         const round = this.getRound();
         if (!round) return new Response("There is no such coupon", { status: 404 });
         if (request.headers.get("Upgrade") !== "websocket")
@@ -50,8 +63,39 @@ export class Coupon extends DurableObject {
         // Not `server.accept()`: that would keep the coupon in memory, which the free plan
         // limits, for as long as anyone has it open.
         this.ctx.acceptWebSocket(server);
-        send(server, { ...this.#getState(), locked: hasClosed(round.closesAt) });
+        send(server, this.#current());
+        await this.#scheduleRefresh();
         return new Response(null, { status: 101, webSocket: client });
+    }
+
+    /**
+     * Refreshes the round, and does so again later for as long as someone has the coupon open
+     * and it isn't locked. An alarm, since a timer would keep the coupon loaded in between.
+     */
+    override async alarm(): Promise<void> {
+        const saved = this.#existingRound();
+        if (this.#connected().length === 0 || hasClosed(saved.closesAt)) return;
+        // Before fetching, so that someone who connects meanwhile doesn't start another one.
+        await this.ctx.storage.setAlarm(Date.now() + REFRESH_MS);
+
+        const latest = await fetchLatestRound(saved).catch((error: unknown) => {
+            console.warn("Could not refresh the round", error);
+            return null;
+        });
+        // Once locked, a coupon stays as it is.
+        if (hasClosed(saved.closesAt)) return;
+        const triedAt = Date.now();
+        if (latest) this.ctx.storage.kv.put("round", withLatest(saved, latest));
+        this.#putRefresh({ triedAt, fetchedAt: latest ? triedAt : this.#getRefresh().fetchedAt });
+        this.#save(this.#getState());
+    }
+
+    /** Makes sure that a refresh is coming, at once if the last one was too long ago. */
+    async #scheduleRefresh(): Promise<void> {
+        if (hasClosed(this.#existingRound().closesAt)) return;
+        if ((await this.ctx.storage.getAlarm()) !== null) return;
+        const due = this.#getRefresh().triedAt + REFRESH_MS;
+        await this.ctx.storage.setAlarm(Math.max(due, Date.now()));
     }
 
     /**
@@ -101,17 +145,39 @@ export class Coupon extends DurableObject {
         return this.ctx.storage.kv.get<StoredState>("state") ?? { version: 0, participants: [] };
     }
 
-    /**
-     * Stores a change to a coupon that isn't locked, sends it to everyone connected, and
-     * returns its new version.
-     */
+    /** Stores a change, sends it to everyone connected, and returns its new version. */
     #save(state: StoredState): number {
-        const saved = { ...state, version: state.version + 1 };
-        this.ctx.storage.kv.put("state", saved);
-        for (const socket of this.ctx.getWebSockets())
-            // Sending to one that is closing could throw, and the change is already stored.
-            if (socket.readyState === WebSocket.OPEN) send(socket, { ...saved, locked: false });
-        return saved.version;
+        const version = state.version + 1;
+        this.ctx.storage.kv.put<StoredState>("state", { ...state, version });
+        const current = this.#current();
+        for (const socket of this.#connected()) send(socket, current);
+        return version;
+    }
+
+    /** What everyone with the coupon open should see now. */
+    #current(): CouponState {
+        const round = this.#existingRound();
+        const { triedAt, fetchedAt } = this.#getRefresh();
+        return {
+            ...this.#getState(),
+            round,
+            freshness: { outdated: triedAt > (fetchedAt ?? 0), fetchedAt },
+            locked: hasClosed(round.closesAt),
+        };
+    }
+
+    /** Leaves out connections that are closing, since sending to one could throw. */
+    #connected(): WebSocket[] {
+        return this.ctx.getWebSockets().filter(({ readyState }) => readyState === WebSocket.OPEN);
+    }
+
+    /** Coupons from before rounds were refreshed have nothing stored, and are due at once. */
+    #getRefresh(): Refresh {
+        return this.ctx.storage.kv.get<Refresh>("refresh") ?? { triedAt: 0, fetchedAt: null };
+    }
+
+    #putRefresh(refresh: Refresh): void {
+        this.ctx.storage.kv.put("refresh", refresh);
     }
 
     #existingRound(): Round {

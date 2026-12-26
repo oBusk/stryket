@@ -14,8 +14,10 @@
     "vars": {
         // Browser tests point this at a fake, see e2e/fixtures.ts.
         "SVENSKA_SPEL_URL": "https://api.www.svenskaspel.se",
-        // How long an answer from Svenska Spel is reused.
+        // How long an answer from Svenska Spel is reused. Browser tests shorten this and the next.
         "CACHE_SECONDS": 60,
+        // How often an open coupon gets new odds, Svenska folket and deadline.
+        "REFRESH_SECONDS": 300,
     },
     // Previews don't inherit vars or bindings from production, see
     // https://developers.cloudflare.com/workers/previews/configuration/
@@ -23,6 +25,7 @@
         "vars": {
             "SVENSKA_SPEL_URL": "https://api.www.svenskaspel.se",
             "CACHE_SECONDS": 60,
+            "REFRESH_SECONDS": 300,
         },
     },
 }
