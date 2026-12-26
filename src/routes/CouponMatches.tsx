@@ -11,6 +11,7 @@ const oddsFormat = new Intl.NumberFormat("sv-SE", {
 export function CouponMatches(props: {
     matches: Match[];
     picks: Picks;
+    locked: boolean;
     onTap: (match: number, sign: Sign) => void;
 }) {
     return (
@@ -39,6 +40,7 @@ export function CouponMatches(props: {
                                             chosen={props.picks.pickOf(match.number).includes(sign)}
                                             odds={match.odds?.[sign]}
                                             svenskaFolket={match.svenskaFolket?.[sign]}
+                                            disabled={props.locked}
                                             onTap={() => props.onTap(match.number, sign)}
                                         />
                                     </li>
@@ -60,6 +62,11 @@ export function CouponMatches(props: {
                                 </button>
                             </div>
                         </Show>
+                        <Show when={props.picks.statusOf(match.number) === "refused"}>
+                            <p role="alert" class="mt-2 font-semibold text-warning">
+                                Ändringen kom för sent och togs bort.
+                            </p>
+                        </Show>
                     </article>
                 );
             }}
@@ -73,11 +80,13 @@ function SignButton(props: {
     chosen: boolean;
     odds?: number;
     svenskaFolket?: number;
+    disabled: boolean;
     onTap: () => void;
 }) {
     return (
         <button
             type="button"
+            disabled={props.disabled}
             aria-pressed={props.chosen ? "true" : "false"}
             onClick={() => props.onTap()}
             class={[

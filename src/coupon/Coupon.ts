@@ -1,11 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 
-import { type Round, SIGNS } from "../round/round";
+import { hasClosed, type Round, SIGNS } from "../round/round";
 import type { CouponState, Pick } from "./proposal";
 
-/** What joining gives: who you are, and the coupon with you on it. */
+/** What is stored. Whether the coupon is locked follows from its round. */
+type StoredState = Omit<CouponState, "locked">;
+
+/** What joining gives: who you are, and the coupon as it is then. */
 export interface Joined {
-    participantId: string;
+    /** Null if the name is new and the coupon is locked. */
+    participantId: string | null;
     state: CouponState;
 }
 
@@ -25,29 +29,35 @@ export class Coupon extends DurableObject {
     }
 
     getState(): CouponState {
-        return this.ctx.storage.kv.get<CouponState>("state") ?? { version: 0, participants: [] };
+        const { closesAt } = this.#existingRound();
+        const stored = this.ctx.storage.kv.get<StoredState>("state");
+        return { version: 0, participants: [], ...stored, locked: hasClosed(closesAt) };
     }
 
-    /** Adds a participant, or finds the one who already has the name. */
+    /** Finds the participant who has the name, or adds one unless the coupon is locked. */
     join(name: string): Joined {
-        this.#existingRound();
         const trimmed = name.trim();
         if (!trimmed) throw new Error("A participant needs a name");
 
         const state = this.getState();
         const existing = state.participants.find((p) => sameName(p.name, trimmed));
         if (existing) return { participantId: existing.id, state };
+        if (state.locked) return { participantId: null, state };
 
         const participant = { id: crypto.randomUUID(), name: trimmed, picks: {} };
         state.participants.push(participant);
         return { participantId: participant.id, state: this.#save(state) };
     }
 
-    /** Replaces the participant's pick for a match, or removes it if `pick` is empty. */
+    /**
+     * Replaces the participant's pick for a match, or removes it if `pick` is empty. Changes
+     * nothing if the coupon is locked.
+     */
     setPick(participantId: string, match: number, pick: Pick): CouponState {
         if (!this.#existingRound().matches.some(({ number }) => number === match))
             throw new Error("There is no such match in the round");
         const state = this.getState();
+        if (state.locked) return state;
         const participant = state.participants.find(({ id }) => id === participantId);
         if (!participant) throw new Error("There is no such participant on the coupon");
 
@@ -58,11 +68,11 @@ export class Coupon extends DurableObject {
         return this.#save(state);
     }
 
-    /** Stores a changed state and returns it with its new version. */
-    #save(state: CouponState): CouponState {
-        const saved = { ...state, version: state.version + 1 };
+    /** Stores a change to a coupon that isn't locked. Returns it with its new version. */
+    #save({ version, participants }: StoredState): CouponState {
+        const saved: StoredState = { version: version + 1, participants };
         this.ctx.storage.kv.put("state", saved);
-        return saved;
+        return { ...saved, locked: false };
     }
 
     #existingRound(): Round {

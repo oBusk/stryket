@@ -44,7 +44,7 @@ function Coupon(props: { id: string }) {
                     <Loading fallback={<FetchingMatches />}>
                         <BrowserCouponContent
                             couponId={props.id}
-                            matches={found().matches}
+                            round={found()}
                             fallback={<FetchingMatches />}
                         />
                     </Loading>

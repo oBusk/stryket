@@ -2,11 +2,11 @@ import { createSignal, flush } from "solid-js";
 
 import type { Sign } from "../round/round";
 import { savePick } from "./couponQuery";
-import { type CouponState, type Pick, toggleSign } from "./proposal";
+import { type CouponState, type Pick, samePick, toggleSign } from "./proposal";
 
-/** A pick made in this tab, shown until the coupon's state includes it. */
+/** A pick made in this tab, shown until the coupon's state includes it or it was refused. */
 type LocalPick = { pick: Pick } & (
-    | { status: "saving" | "failed" }
+    | { status: "saving" | "failed" | "refused" }
     /** `savedIn` is the first version of the coupon's state that includes the pick. */
     | { status: "saved"; savedIn: number }
 );
@@ -35,9 +35,12 @@ export function createPicks(source: {
     state: () => CouponState;
 }) {
     function shownPick(local: LocalPick | undefined, participantId: string, match: number): Pick {
-        const { version, participants } = source.state();
-        if (local && !(local.status === "saved" && version >= local.savedIn)) return local.pick;
-        return participants.find(({ id }) => id === participantId)?.picks[match] ?? [];
+        const state = source.state();
+        const settled =
+            local?.status === "refused" ||
+            (local?.status === "saved" && state.version >= local.savedIn);
+        if (local && !settled) return local.pick;
+        return storedPick(state, participantId, match);
     }
 
     /** Shows the pick that `change` makes from the one on screen, and saves it. */
@@ -75,6 +78,10 @@ export function createPicks(source: {
     };
 }
 
+function storedPick({ participants }: CouponState, participantId: string, match: number): Pick {
+    return participants.find(({ id }) => id === participantId)?.picks[match] ?? [];
+}
+
 function setLocalPick(key: string, change: (local: LocalPick | undefined) => LocalPick): void {
     setLocalPicks((picks) => ({ ...picks, [key]: change(picks[key]) }));
     // Solid otherwise waits with the change, and `save` reads the pick right away.
@@ -87,12 +94,18 @@ async function save(couponId: string, participantId: string, match: number): Pro
     saving.add(key);
     try {
         let pick: Pick;
-        let savedIn: number;
+        let state: CouponState;
         do {
             ({ pick } = localPicks()[key]);
-            savedIn = await savePick(couponId, participantId, match, pick);
-        } while (localPicks()[key].pick !== pick);
-        setLocalPick(key, () => ({ pick, status: "saved", savedIn }));
+            state = await savePick(couponId, participantId, match, pick);
+        } while (!state.locked && localPicks()[key].pick !== pick);
+        // A locked coupon can still have the pick, if an earlier answer never arrived.
+        setLocalPick(key, (local) => {
+            const latest = local?.pick ?? pick;
+            return samePick(latest, storedPick(state, participantId, match))
+                ? { pick: latest, status: "saved", savedIn: state.version }
+                : { pick: latest, status: "refused" };
+        });
     } catch {
         const { pick } = localPicks()[key];
         setLocalPick(key, () => ({ pick, status: "failed" }));

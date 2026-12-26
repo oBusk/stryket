@@ -33,8 +33,11 @@ export async function createCoupon(roundNumber: number): Promise<string | null> 
     return id;
 }
 
-/** Joins with a new name, or as the participant who already has it. Returns their id. */
-export async function joinCoupon(id: string, name: string): Promise<string> {
+/**
+ * Joins with a new name, or as the participant who already has it. Returns their id, or null
+ * if the name is new and the coupon is locked.
+ */
+export async function joinCoupon(id: string, name: string): Promise<string | null> {
     const { participantId, state } = await sendJoin(id, name);
     showState(id, state);
     return participantId;
@@ -46,18 +49,18 @@ async function sendJoin(id: string, name: string): Promise<Joined> {
 }
 
 /**
- * Saves a participant's pick for a match, and returns the first version of the coupon's state
- * that includes it.
+ * Saves a participant's pick for a match. Returns the first state of the coupon that includes
+ * it, or a locked state if the coupon can no longer change.
  */
 export async function savePick(
     id: string,
     participantId: string,
     match: number,
     pick: Pick,
-): Promise<number> {
+): Promise<CouponState> {
     const state = await sendPick(id, participantId, match, pick);
     showState(id, state);
-    return state.version;
+    return state;
 }
 
 async function sendPick(
@@ -75,12 +78,15 @@ function changed<T>(answer: T): T {
     return respond(answer, { revalidate: [] });
 }
 
-/** Gives a state to everything that reads `couponStateQuery`, unless they have a newer one. */
+/** Gives a state to everything that reads `couponStateQuery`, unless theirs is as new. */
 function showState(id: string, state: CouponState): void {
     const key = couponStateQuery.keyFor(id);
     const cached = cachedState(key);
     // Without a cached state nobody is reading it, and the next reader asks the server.
-    if (!cached || cached.version >= state.version) return;
+    if (!cached) return;
+    // Locking doesn't change the version, but nothing changes after it.
+    const justLocked = state.locked && !cached.locked;
+    if (cached.version >= state.version && !justLocked) return;
     query.set(key, state);
     // Not forced, so readers take the state above instead of asking the server.
     revalidate(key, false);

@@ -1,4 +1,4 @@
-import type { Game, Match, Round, Sign } from "./round";
+import { type Game, hasClosed, type Match, type Round, type Sign } from "./round";
 
 /** How long an answer is reused at most, so that a busy evening is still only a few calls. */
 const MAX_CACHE_SECONDS = 60;
@@ -74,7 +74,7 @@ function cacheSeconds(round: Round | null, now: Date): number {
  */
 export function parseCurrentRound(game: Game, { draws }: DrawsResponse, now: Date): Round | null {
     const [draw] = draws
-        .filter((d) => d.drawState === "Open" && Date.parse(d.regCloseTime) > now.getTime())
+        .filter((d) => d.drawState === "Open" && !hasClosed(d.regCloseTime, now))
         .sort((a, b) => Date.parse(a.regCloseTime) - Date.parse(b.regCloseTime));
     if (!draw) return null;
     return {

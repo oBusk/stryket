@@ -30,6 +30,11 @@ export interface Match {
     svenskaFolket?: Record<Sign, number>;
 }
 
+/** Whether betting has closed at `now`, which is otherwise the clock of whoever asks. */
+export function hasClosed(closesAt: string, now = new Date()): boolean {
+    return now.getTime() >= Date.parse(closesAt);
+}
+
 /** What people call the round, like "Stryktipset v 52". */
 export function roundName({ game, week }: Round): string {
     return `${GAME_NAMES[game]} v ${week}`;
