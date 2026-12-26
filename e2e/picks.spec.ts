@@ -1,6 +1,15 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { chosenSigns, createCoupon, join, signButton, signsOf } from "./couponPage";
+import {
+    createCoupon,
+    expectSaved,
+    expectSigns,
+    holdSaves,
+    join,
+    onSave,
+    signButton,
+    signsOf,
+} from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -8,31 +17,6 @@ const NEWCASTLE = "Newcastle – Manchester City";
 const HULL = "Hull – Liverpool";
 
 test.beforeEach(({ svenskaSpel }) => svenskaSpel.openRounds(WEEK_52));
-
-/** Decides what happens to everything the page sends to be saved. */
-async function onSave(page: Page, handle: (route: Route) => unknown): Promise<void> {
-    await page.route("**/_server/**", (route) =>
-        route.request().method() === "POST" ? handle(route) : route.continue(),
-    );
-}
-
-/** Holds everything the page sends, until `release` lets it and all that follows through. */
-async function holdSaves(page: Page) {
-    const { promise: released, resolve: release } = Promise.withResolvers<void>();
-    let sent = 0;
-    await onSave(page, async (route) => {
-        sent++;
-        await released;
-        await route.continue();
-    });
-    return { release, sent: () => sent };
-}
-
-const expectSigns = (page: Page, match: string, signs: string) =>
-    expect.poll(() => chosenSigns(page, match)).toBe(signs);
-
-/** Waits until nothing is on its way to the server. */
-const expectSaved = (page: Page) => expect(page.getByText("Sparar …")).toHaveCount(0);
 
 async function leaveAndReturn(page: Page): Promise<void> {
     await page.goBack();
