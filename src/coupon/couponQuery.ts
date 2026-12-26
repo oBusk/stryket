@@ -1,9 +1,10 @@
 import { query, revalidate } from "@solidjs/router";
 import { respond } from "@solidjs/web";
+import { GET } from "@solidjs/web/server-functions";
 import { exports } from "cloudflare:workers";
 
 import { fetchOpenRound } from "../round/openRound";
-import type { Round } from "../round/round";
+import { type Round, roundName } from "../round/round";
 import type { Joined } from "./Coupon";
 import type { CouponState, Pick } from "./proposal";
 
@@ -18,6 +19,25 @@ export const couponStateQuery = query(async (id: string): Promise<CouponState> =
     "use server";
     return exports.Coupon.getByName(id).getState();
 }, "couponState");
+
+/** What tells a coupon from others in a list. */
+export interface CouponSummary {
+    roundName: string;
+    /** The participants' names, in the order they joined. */
+    names: string[];
+}
+
+/**
+ * Sums up a coupon as it is now, or returns null if there is no such coupon. Not a `query`:
+ * the router reuses an answer for as long as something on the page reads it, however old it is.
+ */
+export const fetchCouponSummary = GET(async (id: string): Promise<CouponSummary | null> => {
+    "use server";
+    const coupon = exports.Coupon.getByName(id);
+    const [round, state] = await Promise.all([coupon.getRound(), coupon.getState()]);
+    if (!round) return null;
+    return { roundName: roundName(round), names: state.participants.map(({ name }) => name) };
+});
 
 /**
  * Creates a coupon for the current round and returns its id. Returns null if that isn't the

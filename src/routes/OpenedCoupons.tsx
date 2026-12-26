@@ -1,8 +1,7 @@
 import { createMemo, Errored, For, Loading, type ParentProps, Show } from "solid-js";
 
-import { couponRoundQuery, couponStateQuery } from "../coupon/couponQuery";
+import { fetchCouponSummary } from "../coupon/couponQuery";
 import { openedCoupons } from "../coupon/deviceMemory";
-import { roundName } from "../round/round";
 import { couponPath } from "./couponPath";
 
 /** The way back to the coupons opened on this device. */
@@ -35,18 +34,13 @@ export function OpenedCoupons() {
 
 /** A coupon by its round and participants, or nothing if there is no such coupon. */
 function OpenedCoupon(props: { couponId: string }) {
-    const round = createMemo(() => couponRoundQuery(props.couponId));
-    const state = createMemo(() => couponStateQuery(props.couponId));
-    const names = () =>
-        state()
-            .participants.map(({ name }) => name)
-            .join(", ");
+    const summary = createMemo(() => fetchCouponSummary(props.couponId));
 
     return (
-        <Show when={round()}>
+        <Show when={summary()}>
             {(found) => (
                 <CouponLink couponId={props.couponId}>
-                    {[roundName(found()), names()].filter(Boolean).join(" · ")}
+                    {[found().roundName, found().names.join(", ")].filter(Boolean).join(" · ")}
                 </CouponLink>
             )}
         </Show>

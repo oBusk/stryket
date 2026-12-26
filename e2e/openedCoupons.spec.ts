@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, join } from "./couponPage";
+import { chosenSigns, createCoupon, join, signButton } from "./couponPage";
 import { type FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -61,6 +61,40 @@ test("lists a coupon that someone else created once it has been opened", async (
     await friend.goto("/");
     await expect(coupons(friend)).toHaveText(["Stryktipset v 52 · Oscar"]);
     await friend.close();
+});
+
+test("opens a coupon as it is now, not as it was when it was listed", async ({
+    page,
+    browser,
+    baseURL,
+}) => {
+    const match = "Newcastle – Manchester City";
+    const link = await couponWith(page, "Oscar");
+    await page.goto("/");
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 · Oscar"]);
+
+    const phone = await browser.newPage({ baseURL });
+    await phone.goto(link);
+    await join(phone, "Oscar");
+    const saved = phone.waitForResponse((response) => response.request().method() === "POST");
+    await signButton(phone, match, "1").click();
+    await (await saved).finished();
+    await phone.close();
+
+    await coupons(page).getByRole("link").click();
+    await expect(page.getByText("Du är Oscar")).toBeVisible();
+    expect(await chosenSigns(page, match)).toBe("1");
+});
+
+test("lists someone who joined since the coupon was listed", async ({ page }) => {
+    await couponWith(page, "Oscar");
+    await page.goto("/");
+    await coupons(page).getByRole("link").click();
+    await join(page, "Anna");
+
+    await page.goBack();
+
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 · Oscar, Anna"]);
 });
 
 for (const [situation, change, message] of [
