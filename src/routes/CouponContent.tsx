@@ -1,8 +1,8 @@
-import { createMemo, createSignal, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Show } from "solid-js";
 
 import { couponStateQuery, joinCoupon } from "../coupon/couponQuery";
 import { createPicks } from "../coupon/createPicks";
-import { rememberedParticipant, rememberParticipant } from "../coupon/deviceMemory";
+import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
 import type { Match, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
 import { JoinDialog } from "./JoinDialog";
@@ -13,6 +13,8 @@ export function CouponContent(props: { couponId: string; matches: Match[] }) {
     const [myId, setMyId] = createSignal(() => rememberedParticipant(props.couponId));
     const me = createMemo(() => state().participants.find(({ id }) => id === myId()));
     const [askingName, setAskingName] = createSignal(false);
+
+    createEffect(() => props.couponId, rememberOpened);
 
     const picks = createPicks({
         couponId: () => props.couponId,
