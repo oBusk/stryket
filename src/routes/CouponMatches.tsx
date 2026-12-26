@@ -182,21 +182,21 @@ function SignButton(props: {
                 <VoteBadges votes={props.votes} class="invisible" />
                 <VoteBadges votes={voters()} />
             </span>
-            {/* Takes up its line also when empty, so that the matches stay in place when it's
-                filled in. */}
-            <span class="min-h-5 text-sm">
-                <Show when={props.svenskaFolket !== undefined}>
-                    {props.svenskaFolket} % av folket
-                    <span
-                        data-testid="svenska-folket-bar"
-                        class={[
-                            "absolute bottom-0 left-0 h-1",
-                            props.chosen ? "bg-on-brand" : "bg-brand",
-                        ]}
-                        style={{ width: `${props.svenskaFolket}%` }}
-                    />
-                </Show>
+            {/* Takes up its space before it's known, so that the matches stay in place when it
+                arrives. On a narrow phone that is two lines. */}
+            <span class={["text-sm", { invisible: props.svenskaFolket === undefined }]}>
+                {props.svenskaFolket ?? 99} % av folket
             </span>
+            <Show when={props.svenskaFolket !== undefined}>
+                <span
+                    data-testid="svenska-folket-bar"
+                    class={[
+                        "absolute bottom-0 left-0 h-1",
+                        props.chosen ? "bg-on-brand" : "bg-brand",
+                    ]}
+                    style={{ width: `${props.svenskaFolket}%` }}
+                />
+            </Show>
         </button>
     );
 }

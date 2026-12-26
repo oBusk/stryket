@@ -73,24 +73,40 @@ test("new odds appear when someone returns to the page", async ({ page, svenskaS
     await expectNewValues(page);
 });
 
-test("the matches are there before the odds, and stay in place", async ({ page, svenskaSpel }) => {
-    svenskaSpel.openRounds(WEEK_52);
-    const { promise: released, resolve: release } = Promise.withResolvers<void>();
-    await page.route("**/*fetchCouponOdds*", async (route) => {
-        await released;
-        await route.continue();
+// The narrowest phones, the most common width, and one where the text has room to spare.
+for (const width of [320, 360, 412]) {
+    test(`the matches stay in place when the odds arrive, ${width} px wide`, async ({
+        page,
+        svenskaSpel,
+    }) => {
+        await page.setViewportSize({ width, height: 740 });
+        svenskaSpel.openRounds({ ...WEEK_52, odds: ["15,00", "10,50", "1,12"] });
+        const { promise: released, resolve: release } = Promise.withResolvers<void>();
+        await page.route("**/*fetchCouponOdds*", async (route) => {
+            await released;
+            await route.continue();
+        });
+        await createCoupon(page);
+        await expect(page.getByRole("article")).toHaveCount(13);
+        await expectNoValues(page);
+        await join(page, "Åsa");
+        // A chosen sign has the least room for its odds.
+        for (const sign of ["1", "X", "2"] as const)
+            await signButton(page, NEWCASTLE, sign).click();
+        await expectSaved(page);
+        const places = () =>
+            page
+                .getByRole("article")
+                .evaluateAll((all) => all.map((match) => match.getBoundingClientRect().top));
+        const before = await places();
+
+        release();
+
+        await expect(page.getByText("% av folket").filter({ visible: true })).toHaveCount(3 * 13);
+        await expect(signButton(page, NEWCASTLE, "1")).toContainText("15,00");
+        expect(await places()).toEqual(before);
     });
-    await createCoupon(page);
-    await expect(page.getByRole("article")).toHaveCount(13);
-    await expectNoValues(page);
-    const last = page.getByRole("article").last();
-    const before = await last.boundingBox();
-
-    release();
-
-    await expectFirstValues(page);
-    expect(await last.boundingBox()).toEqual(before);
-});
+}
 
 test("new odds don't get in the way of a tap", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds(WEEK_52);
