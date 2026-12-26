@@ -30,9 +30,13 @@ export interface Match {
     svenskaFolket?: Record<Sign, number>;
 }
 
-/** Whether betting has closed at `now`, which is otherwise the clock of whoever asks. */
+/**
+ * Whether betting has closed at `now`, which is otherwise the clock of whoever asks. It counts
+ * as closed if the deadline can't be read.
+ */
 export function hasClosed(closesAt: string, now = new Date()): boolean {
-    return now.getTime() >= Date.parse(closesAt);
+    const isOpen = now.getTime() < Date.parse(closesAt);
+    return !isOpen;
 }
 
 /** What people call the round, like "Stryktipset v 52". */

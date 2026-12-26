@@ -61,6 +61,14 @@ test("has no current round when nothing is open", () => {
     ).toBeNull();
 });
 
+test("leaves out a round whose deadline can't be read", () => {
+    const [draw] = response.draws;
+    const unreadable = { ...draw, drawNumber: 4986, regCloseTime: "" };
+
+    expect(parseCurrentRound("stryktipset", { draws: [unreadable, draw] }, NOW)?.number).toBe(4985);
+    expect(parseCurrentRound("stryktipset", { draws: [unreadable] }, NOW)).toBeNull();
+});
+
 test("leaves out a round from its deadline on, even if it is still marked as open", () => {
     const [draw] = response.draws;
     const next = { ...draw, drawNumber: 4986, regCloseTime: "2027-01-02T15:59:00+01:00" };
