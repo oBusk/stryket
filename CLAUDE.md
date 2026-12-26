@@ -22,7 +22,4 @@ When starting work on a ticket, once you've read its title and before the first 
 
 ### Cloud sessions
 
-When `CLAUDE_CODE_REMOTE=true`:
-
-- Dependencies may be older than the lockfile. Run `pnpm install --frozen-lockfile` before starting work and after `pnpm-lock.yaml` changes.
-- Run the app with `pnpm dev:snapshot`, not `pnpm dev`, which can't reach Svenska Spel from there. For live answers, `curl` the API at `SVENSKA_SPEL_URL` in `wrangler.jsonc`.
+When `CLAUDE_CODE_REMOTE=true`, run the app with `pnpm dev:snapshot`, not `pnpm dev`, which can't reach Svenska Spel from there. For live answers, `curl` the API at `SVENSKA_SPEL_URL` in `wrangler.jsonc`.
