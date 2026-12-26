@@ -18,3 +18,8 @@ When starting work on a ticket, once you've read its title and before the first 
 
 - Rename the session to `#<number> <ticket title>`.
 - If the branch name was auto-generated (`claude/...`) and hasn't been pushed, rename it with `git branch -m <number>-<short-slug>`.
+    - Except in cloud sessions (`CLAUDE_CODE_REMOTE=true`): keep the assigned branch name, since only that branch may be pushed.
+
+### Dependencies in cloud sessions
+
+In cloud sessions, dependencies may be older than the lockfile. Run `pnpm install --frozen-lockfile` before starting work and after `pnpm-lock.yaml` changes.
