@@ -63,3 +63,22 @@ export const expectSigns = (page: Page, match: string, signs: string) =>
 
 /** Waits until nothing is on its way to the server. */
 export const expectSaved = (page: Page) => expect(page.getByText("Sparar …")).toHaveCount(0);
+
+/** Who picked each sign of a match, as a screen reader reads it out, in the order 1, X, 2. */
+async function votes(page: Page, match: string): Promise<string[][]> {
+    return Promise.all(
+        (await signsOf(page, match).all()).map(async (sign) => {
+            const [text = ""] = await sign.getByText(/^Röster: /).allTextContents();
+            return text.replace("Röster: ", "").split(", ");
+        }),
+    );
+}
+
+/** Waits until a match shows exactly these signs, such as "1X", as picked by `name`. */
+export const expectVotes = (page: Page, match: string, name: string, signs: string) =>
+    expect
+        .poll(async () => {
+            const names = await votes(page, match);
+            return ["1", "X", "2"].filter((_, index) => names[index]?.includes(name)).join("");
+        })
+        .toBe(signs);

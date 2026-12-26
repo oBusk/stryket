@@ -1,40 +1,16 @@
-import type { Browser, Page, WebSocket, WebSocketRoute } from "@playwright/test";
+import type { Page, WebSocket, WebSocketRoute } from "@playwright/test";
 
 import {
-    createCoupon,
     expectSaved,
     expectSigns,
+    expectVotes,
     holdSaves,
     join,
-    matchArticle,
     NEWCASTLE,
     signButton,
 } from "./couponPage";
-import { WEEK_52 } from "./fakeSvenskaSpel";
-import { expect, test as base } from "./fixtures";
-
-/** `page` is Åsa's, and `friend` is Bo's page with the same coupon open. */
-const test = base.extend<{ friend: Page }>({
-    friend: async ({ page, browser, baseURL, svenskaSpel }, use) => {
-        svenskaSpel.openRounds(WEEK_52);
-        await createCoupon(page);
-        await join(page, "Åsa");
-        const friend = await openCoupon(browser, baseURL!, page.url());
-        await join(friend, "Bo");
-        await use(friend);
-        await friend.close();
-    },
-});
-
-async function openCoupon(browser: Browser, baseURL: string, url: string): Promise<Page> {
-    const page = await browser.newPage({ baseURL });
-    await page.goto(url);
-    return page;
-}
-
-/** Waits until the page shows this about others' picks for the match, such as "Bo 1X". */
-const expectOthers = (page: Page, match: string, picks: string) =>
-    expect(matchArticle(page, match).getByText(picks, { exact: true })).toBeVisible();
+import { expect } from "./fixtures";
+import { openCoupon, test } from "./twoPeople";
 
 const notConnected = (page: Page) => page.getByText("Ingen anslutning. Ansluter igen …");
 
@@ -75,10 +51,10 @@ async function controlConnection(page: Page) {
 
 test("a friend's pick appears without a reload, also when it changes", async ({ page, friend }) => {
     await signButton(friend, NEWCASTLE, "1").click();
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
 
     await signButton(friend, NEWCASTLE, "X").click();
-    await expectOthers(page, NEWCASTLE, "Bo 1X");
+    await expectVotes(page, NEWCASTLE, "Bo", "1X");
 });
 
 test("a new participant appears among the names to choose from", async ({
@@ -104,7 +80,7 @@ test("a live update doesn't get in the way of choosing a name", async ({ page, f
     await page.mouse.down();
 
     await signButton(friend, NEWCASTLE, "1").click();
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
     await page.mouse.up();
 
     await expect(page.getByText("Du är Bo", { exact: true })).toBeVisible();
@@ -116,7 +92,7 @@ test("says when the connection is lost, and catches up when it is back", async (
 }) => {
     const connection = await controlConnection(page);
     await signButton(friend, NEWCASTLE, "1").click();
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
     await expect(notConnected(page)).toHaveCount(0);
 
     await connection.lose();
@@ -124,10 +100,10 @@ test("says when the connection is lost, and catches up when it is back", async (
     await expect(notConnected(page)).toHaveCSS("opacity", "1");
     await signButton(friend, NEWCASTLE, "X").click();
     await expectSaved(friend);
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
 
     connection.restore();
-    await expectOthers(page, NEWCASTLE, "Bo 1X");
+    await expectVotes(page, NEWCASTLE, "Bo", "1X");
     await expect(notConnected(page)).toHaveCount(0);
 });
 
@@ -140,7 +116,7 @@ test("replaces a connection that has gone silent", async ({ page, friend }) => {
     await expectSaved(friend);
     await page.clock.fastForward(15_000);
     await page.clock.fastForward(5_000);
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
 });
 
 test("catches up at once when someone returns to the page", async ({ page, friend }) => {
@@ -155,7 +131,7 @@ test("catches up at once when someone returns to the page", async ({ page, frien
     await signButton(friend, NEWCASTLE, "1").click();
     await expectSaved(friend);
     await returnToPage();
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
 
     await connection.lose();
     await expect(notConnected(page)).toBeVisible();
@@ -163,7 +139,7 @@ test("catches up at once when someone returns to the page", async ({ page, frien
     await expectSaved(friend);
     connection.restore();
     await returnToPage();
-    await expectOthers(page, NEWCASTLE, "Bo 1X");
+    await expectVotes(page, NEWCASTLE, "Bo", "1X");
 });
 
 test("keeps a connection that answers", async ({ page, friend }) => {
@@ -182,7 +158,7 @@ test("keeps a connection that answers", async ({ page, friend }) => {
     await page.clock.fastForward(5_000);
 
     await signButton(friend, NEWCASTLE, "1").click();
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
     expect(sockets).toHaveLength(1);
 });
 
@@ -204,7 +180,7 @@ test("an idle coupon can be unloaded without losing its connections", async ({
     });
     await signButton(friend, NEWCASTLE, "1").click();
 
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
     expect(sockets).toHaveLength(2);
 });
 
@@ -214,7 +190,7 @@ test("a live update doesn't undo a tap that isn't saved yet", async ({ page, fri
     await expect.poll(saves.sent).toBe(1);
 
     await signButton(friend, NEWCASTLE, "2").click();
-    await expectOthers(page, NEWCASTLE, "Bo 2");
+    await expectVotes(page, NEWCASTLE, "Bo", "2");
     await expectSigns(page, NEWCASTLE, "1");
     await signButton(page, NEWCASTLE, "X").click();
     await expectSigns(page, NEWCASTLE, "1X");
@@ -222,7 +198,7 @@ test("a live update doesn't undo a tap that isn't saved yet", async ({ page, fri
     saves.release();
     await expectSaved(page);
     await expectSigns(page, NEWCASTLE, "1X");
-    await expectOthers(friend, NEWCASTLE, "Åsa 1X");
+    await expectVotes(friend, NEWCASTLE, "Åsa", "1X");
 });
 
 test("the last change wins when two devices change the same pick", async ({ page, friend }) => {
@@ -255,7 +231,7 @@ test("offers to try again when the first connection fails", async ({ page, frien
     refusing = false;
     await page.getByRole("button", { name: "Försök igen" }).click();
 
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
 });
 
 test("there is no live connection to an unknown coupon", async ({ server }) => {
@@ -280,10 +256,10 @@ test("joins and picks while the connection is lost", async ({ page, friend }) =>
     await join(page, "Cia");
     await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
     await signButton(page, NEWCASTLE, "X").click();
-    await expectOthers(friend, NEWCASTLE, "Cia X");
+    await expectVotes(friend, NEWCASTLE, "Cia", "X");
 
     connection.restore();
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
     await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
     await expectSigns(page, NEWCASTLE, "X");
 });
@@ -301,5 +277,5 @@ test("connects in browsers that only accept a full WebSocket address", async ({ 
     await page.reload();
 
     await signButton(friend, NEWCASTLE, "1").click();
-    await expectOthers(page, NEWCASTLE, "Bo 1");
+    await expectVotes(page, NEWCASTLE, "Bo", "1");
 });
