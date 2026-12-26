@@ -1,8 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 
-import { type Round, SIGNS } from "../round/round";
+import { type Round, roundName, SIGNS } from "../round/round";
 import { PING, PONG } from "./liveProtocol";
-import type { CouponState, Joined, Pick } from "./proposal";
+import type { CouponState, CouponSummary, Joined, Pick } from "./proposal";
 
 /**
  * A group's shared page for one round, see docs/adr/0001-coupon-as-durable-object.md.
@@ -23,6 +23,16 @@ export class Coupon extends DurableObject {
     /** The coupon's own copy of its round, or null if the coupon was never created. */
     getRound(): Round | null {
         return this.ctx.storage.kv.get<Round>("round") ?? null;
+    }
+
+    /** What a list shows of the coupon, or null if the coupon was never created. */
+    getSummary(): CouponSummary | null {
+        const round = this.getRound();
+        if (!round) return null;
+        return {
+            roundName: roundName(round),
+            names: this.#getState().participants.map(({ name }) => name),
+        };
     }
 
     /** Opens a live connection, which gets the whole state now and after every change. */

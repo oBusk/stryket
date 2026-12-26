@@ -25,6 +25,13 @@ export interface Joined {
     version: number;
 }
 
+/** What tells a coupon from others in a list. */
+export interface CouponSummary {
+    roundName: string;
+    /** The participants' names, in the order they joined. */
+    names: string[];
+}
+
 /** The pick with `sign` added, or removed if it was already there. */
 export function toggleSign(pick: Pick, sign: Sign): Pick {
     return SIGNS.filter((s) => (s === sign) !== pick.includes(s));

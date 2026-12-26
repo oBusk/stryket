@@ -4,7 +4,7 @@ Measured on 2026-12-25 with a throwaway Worker, `stryket-proof`, on Cloudflare's
 
 ## Decided
 
-**The server renders the page frame only.** The browser loads the round and the picks. A coupon page is a partial exception: the server reads the coupon's round for the 404 and the heading, and sends it along, but only the browser renders the matches. The frame is enough for the title and preview tags that Messenger reads (the tags themselves aren't built or tested yet). The cost is that picks appear a moment after the page.
+**The server renders the page frame only.** The browser loads the round and the picks. A coupon page is a partial exception: the server reads the coupon's round for the 404 and the heading, and sends it along, but only the browser renders the matches. The frame is enough for the title and preview tags that Messenger reads (checked in the HTML, but not yet in Messenger itself). The cost is that picks appear a moment after the page.
 
 The reason is CPU time. The free plan allows 10 ms per request:
 
