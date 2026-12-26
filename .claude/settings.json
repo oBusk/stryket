@@ -1,0 +1,10 @@
+{
+    "extraKnownMarketplaces": {
+        "stryket": {
+            "source": { "source": "directory", "path": "./" }
+        }
+    },
+    "enabledPlugins": {
+        "typescript-lsp@stryket": true
+    }
+}
