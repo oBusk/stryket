@@ -2,7 +2,7 @@ import { createMemo, createSignal, Show } from "solid-js";
 
 import { couponStateQuery, joinCoupon } from "../coupon/couponQuery";
 import { createPicks } from "../coupon/createPicks";
-import { rememberedParticipant, rememberParticipant } from "../coupon/rememberedParticipant";
+import { rememberedParticipant, rememberParticipant } from "../coupon/deviceMemory";
 import type { Match, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
 import { JoinDialog } from "./JoinDialog";
