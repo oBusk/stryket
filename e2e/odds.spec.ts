@@ -11,7 +11,7 @@ import {
     signButton,
     signsOf,
 } from "./couponPage";
-import { type FakeRound, WEEK_52 } from "./fakeSvenskaSpel";
+import { type FakeRound, type FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
 // Every question reaches the fake, so that a new answer shows at once.
@@ -139,54 +139,61 @@ test("picking doesn't ask for odds", async ({ page, svenskaSpel }) => {
     expect(asked()).toBe(0);
 });
 
-test("asks once more at the deadline and then stops, but still shows odds later", async ({
-    page,
-    svenskaSpel,
-}) => {
-    await page.clock.install();
-    const closing = { number: 4985, closesAt: new Date(Date.now() + 6_000).toISOString() };
-    svenskaSpel.openRounds(closing);
+/** Creates a coupon that closes soon, and returns its round when it has. */
+async function createClosedCoupon(page: Page, svenskaSpel: FakeSvenskaSpel): Promise<FakeRound> {
+    const round = { number: 4985, closesAt: new Date(Date.now() + 6_000).toISOString() };
+    svenskaSpel.openRounds(round);
     await createCoupon(page);
     await expectFirstValues(page);
-    svenskaSpel.openRounds({ ...closing, ...NEW_VALUES });
-
     await expect(page.getByText("Kupongen är låst")).toBeVisible({ timeout: 8_000 });
-    await expectNewValues(page);
+    return round;
+}
 
+async function expectNoMoreQuestions(page: Page): Promise<void> {
     const asked = countQuestions(page);
     await page.clock.fastForward(ASK_EVERY);
     await returnToPage(page);
     // Time for a question to be sent.
     await page.waitForTimeout(500);
     expect(asked()).toBe(0);
+}
+
+test("a locked coupon gets the final odds, and then stops asking", async ({
+    page,
+    svenskaSpel,
+}) => {
+    await page.clock.install();
+    const round = await createClosedCoupon(page, svenskaSpel);
+
+    // Svenska Spel's last numbers come a little after the deadline, so this answer isn't final.
+    const early = page.waitForResponse("**/*fetchCouponOdds*");
+    await returnToPage(page);
+    await (await early).finished();
+    svenskaSpel.openRounds({ ...round, ...NEW_VALUES });
+    await page.clock.fastForward(ASK_EVERY);
+
+    await expectNewValues(page);
+    await expectNoMoreQuestions(page);
 
     await page.reload();
     await expectNewValues(page);
 });
 
-test("asks again after the deadline until it gets an answer", async ({ page, svenskaSpel }) => {
+test("a locked coupon asks until it gets an answer", async ({ page, svenskaSpel }) => {
     await page.clock.install();
-    const closing = { number: 4985, closesAt: new Date(Date.now() + 6_000).toISOString() };
-    svenskaSpel.openRounds(closing);
-    await createCoupon(page);
-    await expectFirstValues(page);
-
+    const round = await createClosedCoupon(page, svenskaSpel);
     svenskaSpel.goDown("error");
     const failed = page.waitForResponse("**/*fetchCouponOdds*");
-    await expect(page.getByText("Kupongen är låst")).toBeVisible({ timeout: 8_000 });
+    await page.clock.fastForward(ASK_EVERY);
     await (await failed).finished();
     await expectFirstValues(page);
 
-    svenskaSpel.openRounds({ ...closing, ...NEW_VALUES });
+    svenskaSpel.openRounds({ ...round, ...NEW_VALUES });
     svenskaSpel.comeBack();
     await returnToPage(page);
-    await expectNewValues(page);
 
-    const asked = countQuestions(page);
-    await returnToPage(page);
-    // Time for a question to be sent.
-    await page.waitForTimeout(500);
-    expect(asked()).toBe(0);
+    await expectNewValues(page);
+    await expectNoMoreQuestions(page);
 });
 
 for (const trouble of ["error", "silence"] as const) {

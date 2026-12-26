@@ -42,9 +42,12 @@ export function CouponContent(props: {
 
     const closed = createClosed(() => props.round.closesAt);
     // The device's clock can be slow, but the server refuses changes all the same.
-    const locked = createMemo(() => closed() || state().locked);
+    const locked = () => closed() || state().locked;
 
-    const odds = createOdds({ couponId: () => props.couponId, locked });
+    const odds = createOdds({
+        couponId: () => props.couponId,
+        closesAt: () => props.round.closesAt,
+    });
     const picks = createPicks({
         couponId: () => props.couponId,
         state,
