@@ -58,11 +58,15 @@ export function CouponMatches(props: {
                             {/* In the same place, so that saving never moves the buttons of a
                                 match that everyone agrees on. */}
                             <div class="grid shrink-0 text-sm *:col-start-1 *:row-start-1">
-                                <Show when={isAgreed(votes().map(({ pick }) => pick))}>
-                                    <span class="rounded-full bg-highlight px-2 font-semibold text-on-highlight">
-                                        Alla eniga
-                                    </span>
-                                </Show>
+                                {/* Always takes up its space, or it could wrap the heading. */}
+                                <span
+                                    class={[
+                                        "rounded-full bg-highlight px-2 font-semibold text-on-highlight",
+                                        { invisible: !isAgreed(votes().map(({ pick }) => pick)) },
+                                    ]}
+                                >
+                                    Alla eniga
+                                </span>
                                 <Show when={props.picks.statusOf(match.number) === "saving"}>
                                     {/* Most saves are done before this appears. */}
                                     <span class="bg-page text-right transition-opacity delay-1000 duration-0 starting:opacity-0">
@@ -81,9 +85,7 @@ export function CouponMatches(props: {
                                             odds={match.odds?.[sign]}
                                             svenskaFolket={match.svenskaFolket?.[sign]}
                                             disabled={props.locked}
-                                            votes={votes().filter(({ pick }) =>
-                                                pick.includes(sign),
-                                            )}
+                                            votes={votes()}
                                             onTap={() => props.onTap(match.number, sign)}
                                         />
                                     </li>
@@ -124,10 +126,12 @@ function SignButton(props: {
     odds?: number;
     svenskaFolket?: number;
     disabled: boolean;
-    /** From those who picked this sign. */
+    /** Everyone's for the match, also those with other signs. */
     votes: Vote[];
     onTap: () => void;
 }) {
+    const voters = createMemo(() => props.votes.filter(({ pick }) => pick.includes(props.sign)));
+
     return (
         <button
             type="button"
@@ -152,29 +156,24 @@ function SignButton(props: {
                     {(odds) => <span class="text-sm">{oddsFormat.format(odds())}</span>}
                 </Show>
             </span>
-            <Show when={props.votes.length > 0}>
+            <Show when={voters().length > 0}>
                 <span class="sr-only">
-                    {`Röster: ${props.votes.map(({ name }) => name).join(", ")}`}
-                </span>
-                {/* Never what a finger is on, or a tap would be lost when a live update
-                    replaces the vote under it. */}
-                <span aria-hidden="true" class="pointer-events-none my-1 flex flex-wrap gap-0.5">
-                    <For each={props.votes}>
-                        {(vote) => (
-                            <span
-                                class={[
-                                    "rounded-xl px-1.5 text-sm font-semibold wrap-anywhere",
-                                    vote.isYou
-                                        ? "bg-highlight text-on-highlight"
-                                        : "bg-button text-ink",
-                                ]}
-                            >
-                                {vote.shortName}
-                            </span>
-                        )}
-                    </For>
+                    {`Röster: ${voters()
+                        .map(({ name }) => name)
+                        .join(", ")}`}
                 </span>
             </Show>
+            {/* Never what a finger is on, or a tap would be lost when a live update replaces the
+                vote under it. Two lines are enough for five people with short names. */}
+            <span
+                aria-hidden="true"
+                class="pointer-events-none my-1 grid min-h-10.5 *:col-start-1 *:row-start-1"
+            >
+                {/* Takes up the space that is needed if everyone picks this sign, so that the
+                    matches stay in place when someone does. */}
+                <VoteBadges votes={props.votes} class="invisible" />
+                <VoteBadges votes={voters()} />
+            </span>
             <Show when={props.svenskaFolket !== undefined}>
                 <span class="text-sm">{props.svenskaFolket} % av folket</span>
                 <span
@@ -187,5 +186,24 @@ function SignButton(props: {
                 />
             </Show>
         </button>
+    );
+}
+
+function VoteBadges(props: { votes: Vote[]; class?: string }) {
+    return (
+        <span class={["flex flex-wrap content-start gap-0.5", props.class]}>
+            <For each={props.votes}>
+                {(vote) => (
+                    <span
+                        class={[
+                            "rounded-xl px-1 text-sm font-semibold wrap-anywhere",
+                            vote.isYou ? "bg-highlight text-on-highlight" : "bg-button text-ink",
+                        ]}
+                    >
+                        {vote.shortName}
+                    </span>
+                )}
+            </For>
+        </span>
     );
 }
