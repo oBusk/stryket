@@ -1,10 +1,17 @@
 import type { Page, Route } from "@playwright/test";
 
-import { chosenSigns, createCoupon, join, signButton, signsOf } from "./couponPage";
+import {
+    createCoupon,
+    expectSaved,
+    expectSigns,
+    join,
+    NEWCASTLE,
+    signButton,
+    signsOf,
+} from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
-const NEWCASTLE = "Newcastle – Manchester City";
 const HULL = "Hull – Liverpool";
 
 test.beforeEach(({ svenskaSpel }) => svenskaSpel.openRounds(WEEK_52));
@@ -27,12 +34,6 @@ async function holdSaves(page: Page) {
     });
     return { release, sent: () => sent };
 }
-
-const expectSigns = (page: Page, match: string, signs: string) =>
-    expect.poll(() => chosenSigns(page, match)).toBe(signs);
-
-/** Waits until nothing is on its way to the server. */
-const expectSaved = (page: Page) => expect(page.getByText("Sparar …")).toHaveCount(0);
 
 async function leaveAndReturn(page: Page): Promise<void> {
     await page.goBack();

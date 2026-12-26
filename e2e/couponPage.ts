@@ -1,4 +1,6 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+export const NEWCASTLE = "Newcastle – Manchester City";
 
 /** Creates a coupon for the current round, the way a visitor does, and stays on it. */
 export async function createCoupon(page: Page): Promise<void> {
@@ -28,8 +30,14 @@ export function signButton(page: Page, match: string, sign: "1" | "X" | "2") {
     return signsOf(page, match).getByRole("button", { name: new RegExp(`^${sign}\\b`) });
 }
 
-/** The signs that are chosen for a match, such as "1X". */
-export async function chosenSigns(page: Page, match: string): Promise<string> {
+/** Waits until exactly these signs are chosen for a match, such as "1X". */
+export const expectSigns = (page: Page, match: string, signs: string) =>
+    expect.poll(() => chosenSigns(page, match)).toBe(signs);
+
+/** Waits until nothing is on its way to the server. */
+export const expectSaved = (page: Page) => expect(page.getByText("Sparar …")).toHaveCount(0);
+
+async function chosenSigns(page: Page, match: string): Promise<string> {
     const chosen = signsOf(page, match).getByRole("button", { pressed: true });
     return (await chosen.allInnerTexts()).map((text) => text.trim()[0]).join("");
 }
