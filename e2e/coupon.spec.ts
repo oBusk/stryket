@@ -19,7 +19,7 @@ test("one tap creates a coupon that anyone with the link can see", async ({
     await friend.goto(page.url());
     await expect(friend.getByRole("heading", { level: 1, name: "Stryktipset v 52" })).toBeVisible();
     await expect(friend.getByText("Stänger lördag 26 december kl. 15.59")).toBeVisible();
-    await expect(friend.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(friend.getByRole("article")).toHaveCount(13);
     await expect(
         friend.getByRole("heading", { level: 2, name: "1. Newcastle – Manchester City" }),
     ).toBeVisible();
@@ -95,7 +95,7 @@ test("offers to try again when a new coupon can't be read", async ({ page, svens
 
     await page.unroute("**/_server/data/couponRoundQuery*");
     await page.getByRole("button", { name: "Försök igen" }).click();
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(page.getByRole("article")).toHaveCount(13);
 });
 
 test("shows the matches with no script but the page's own", async ({
@@ -114,7 +114,7 @@ test("shows the matches with no script but the page's own", async ({
     );
     await page.reload();
 
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(page.getByRole("article")).toHaveCount(13);
 });
 
 test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }) => {
@@ -173,7 +173,7 @@ test("fits a phone without sideways scrolling", async ({ page, svenskaSpel }) =>
     svenskaSpel.openRounds(WEEK_52);
     await page.setViewportSize({ width: 375, height: 667 });
     await createCoupon(page);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(page.getByRole("article")).toHaveCount(13);
 
     expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(375);
 });

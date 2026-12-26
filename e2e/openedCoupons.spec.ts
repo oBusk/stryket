@@ -13,7 +13,7 @@ const coupons = (page: Page) => page.getByRole("main").getByRole("listitem");
 async function couponWith(page: Page, ...names: string[]): Promise<string> {
     await createCoupon(page);
     for (const name of names) await join(page, name);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(page.getByRole("article")).toHaveCount(13);
     return page.url();
 }
 
@@ -57,7 +57,7 @@ test("lists a coupon that someone else created once it has been opened", async (
     await expect(heading(friend)).toBeHidden();
 
     await friend.goto(link);
-    await expect(friend.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(friend.getByRole("article")).toHaveCount(13);
     await friend.goto("/");
     await expect(coupons(friend)).toHaveText(["Stryktipset v 52 · Oscar"]);
     await friend.close();

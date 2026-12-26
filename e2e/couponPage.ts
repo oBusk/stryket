@@ -1,6 +1,7 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
 export const NEWCASTLE = "Newcastle – Manchester City";
+export const HULL = "Hull – Liverpool";
 
 /** Creates a coupon for the current round, the way a visitor does, and stays on it. */
 export async function createCoupon(page: Page): Promise<void> {
@@ -26,6 +27,10 @@ export async function join(page: Page, name: string): Promise<void> {
     await page.getByRole("button", { name: "Gå med" }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
 }
+
+/** Everyone in the list of participants, with their totals. */
+export const participants = (page: Page) =>
+    page.getByRole("region", { name: "Deltagare" }).getByRole("listitem");
 
 /** The button for one sign of a match. */
 export function signButton(page: Page, match: string, sign: "1" | "X" | "2") {

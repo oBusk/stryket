@@ -34,6 +34,7 @@ export function CouponPage(props: { id: string }) {
 function Coupon(props: { id: string }) {
     // The answer's status depends on whether the coupon exists, so nothing is sent before that.
     const round = createMemo(() => couponRoundQuery(props.id), { deferStream: true });
+    let headingSlot!: HTMLDivElement;
 
     return (
         <Show when={round()} fallback={<ProblemPage status={404} heading="Kupongen finns inte" />}>
@@ -43,17 +44,21 @@ function Coupon(props: { id: string }) {
                         title={roundName(found())}
                         description="Fyll i ditt förslag och jämför med de andras."
                     />
-                    <header class="sticky top-0 z-10 -mx-4 -mt-4 flex items-center justify-between gap-2 bg-brand px-4 py-2 text-on-brand">
-                        <div>
-                            <h1 class="text-2xl font-bold">{roundName(found())}</h1>
-                            <Deadline closesAt={found().closesAt} />
+                    <header class="sticky top-0 z-10 -mx-4 -mt-4 bg-brand px-4 py-2 text-on-brand">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h1 class="text-2xl font-bold">{roundName(found())}</h1>
+                                <Deadline closesAt={found().closesAt} />
+                            </div>
+                            <ShareButton couponId={props.id} title={roundName(found())} />
                         </div>
-                        <ShareButton couponId={props.id} title={roundName(found())} />
+                        <div ref={(element) => (headingSlot = element)} />
                     </header>
                     <Loading fallback={<FetchingMatches />}>
                         <BrowserCouponContent
                             couponId={props.id}
                             round={found()}
+                            headingSlot={() => headingSlot}
                             fallback={<FetchingMatches />}
                         />
                     </Loading>

@@ -6,7 +6,7 @@ test.beforeEach(({ svenskaSpel }) => svenskaSpel.openRounds(WEEK_52));
 
 test("joins with a new name, which the device remembers", async ({ page }) => {
     await createCoupon(page);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(page.getByRole("article")).toHaveCount(13);
 
     await join(page, "  Åsa ");
     await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
@@ -120,7 +120,7 @@ test("works for the visit when the browser blocks site data", async ({ page }) =
         });
     `);
     await createCoupon(page);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+    await expect(page.getByRole("article")).toHaveCount(13);
 
     await join(page, "Åsa");
     await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
