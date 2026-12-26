@@ -1,0 +1,12 @@
+{
+    "name": "stryket",
+    "description": "Claude Code plugins for working on this repo",
+    "owner": { "name": "oBusk" },
+    "plugins": [
+        {
+            "name": "typescript-lsp",
+            "source": "./.claude/plugins/typescript-lsp",
+            "description": "TypeScript language server from the repo's own TypeScript (tsc --lsp)"
+        }
+    ]
+}

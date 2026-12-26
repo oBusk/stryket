@@ -1,0 +1,17 @@
+{
+    "typescript": {
+        "command": "pnpm",
+        "args": ["--use-stderr", "-C", "${CLAUDE_PROJECT_DIR}", "exec", "tsc", "--lsp", "--stdio"],
+        "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
+        "extensionToLanguage": {
+            ".ts": "typescript",
+            ".mts": "typescript",
+            ".cts": "typescript",
+            ".tsx": "typescriptreact",
+            ".js": "javascript",
+            ".mjs": "javascript",
+            ".cjs": "javascript",
+            ".jsx": "javascriptreact"
+        }
+    }
+}
