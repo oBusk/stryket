@@ -6,6 +6,7 @@ import {
     expectSigns,
     expectVotes,
     holdSaves,
+    HULL,
     join,
     matchArticle,
     NEWCASTLE,
@@ -14,8 +15,6 @@ import {
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect } from "./fixtures";
 import { openCoupon, test } from "./twoPeople";
-
-const HULL = "Hull – Liverpool";
 
 const agreed = (page: Page, match: string) => matchArticle(page, match).getByText("Alla eniga");
 
