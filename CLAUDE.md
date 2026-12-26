@@ -20,6 +20,9 @@ When starting work on a ticket, once you've read its title and before the first 
 - If the branch name was auto-generated (`claude/...`) and hasn't been pushed, rename it with `git branch -m <number>-<short-slug>`.
     - Except in cloud sessions (`CLAUDE_CODE_REMOTE=true`): keep the assigned branch name, since only that branch may be pushed.
 
-### Dependencies in cloud sessions
+### Cloud sessions
 
-In cloud sessions, dependencies may be older than the lockfile. Run `pnpm install --frozen-lockfile` before starting work and after `pnpm-lock.yaml` changes.
+When `CLAUDE_CODE_REMOTE=true`:
+
+- Dependencies may be older than the lockfile. Run `pnpm install --frozen-lockfile` before starting work and after `pnpm-lock.yaml` changes.
+- Run the app with `pnpm dev:snapshot`, not `pnpm dev`, which can't reach Svenska Spel from there. For live answers, `curl` the API at `SVENSKA_SPEL_URL` in `wrangler.jsonc`.
