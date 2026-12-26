@@ -147,6 +147,31 @@ test("asks once more at the deadline and then stops, but still shows odds later"
     await expectNewValues(page);
 });
 
+test("asks again after the deadline until it gets an answer", async ({ page, svenskaSpel }) => {
+    await page.clock.install();
+    const closing = { number: 4985, closesAt: new Date(Date.now() + 6_000).toISOString() };
+    svenskaSpel.openRounds(closing);
+    await createCoupon(page);
+    await expectFirstValues(page);
+
+    svenskaSpel.goDown("error");
+    const failed = page.waitForResponse("**/*fetchCouponOdds*");
+    await expect(page.getByText("Kupongen är låst")).toBeVisible({ timeout: 8_000 });
+    await (await failed).finished();
+    await expectFirstValues(page);
+
+    svenskaSpel.openRounds({ ...closing, ...NEW_VALUES });
+    svenskaSpel.comeBack();
+    await returnToPage(page);
+    await expectNewValues(page);
+
+    const asked = countQuestions(page);
+    await returnToPage(page);
+    // Time for a question to be sent.
+    await page.waitForTimeout(500);
+    expect(asked()).toBe(0);
+});
+
 for (const trouble of ["error", "silence"] as const) {
     test(`a coupon opens and works when Svenska Spel gives ${trouble}`, async ({
         page,
