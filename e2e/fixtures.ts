@@ -9,20 +9,23 @@ interface TestFixtures {
 }
 
 interface WorkerFixtures {
+    /** Settings that differ from wrangler.jsonc. */
+    vars: Record<string, number>;
     /** The built app in the local Workers runtime, reading rounds from its own fake. */
     server: { app: TestHarness; svenskaSpel: FakeSvenskaSpel };
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
+    vars: [{}, { option: true, scope: "worker" }],
+
     server: [
-        // oxlint-disable-next-line no-empty-pattern -- Playwright reads which fixtures it needs from here.
-        async ({}, use) => {
+        async ({ vars }, use) => {
             const svenskaSpel = new FakeSvenskaSpel();
             const app = createTestHarness({
                 workers: [
                     {
                         configPath: "./dist/server/wrangler.json",
-                        vars: { SVENSKA_SPEL_URL: await svenskaSpel.listen() },
+                        vars: { ...vars, SVENSKA_SPEL_URL: await svenskaSpel.listen() },
                     },
                 ],
             });

@@ -1,11 +1,26 @@
-import { type Game, hasClosed, type Match, type Round, type Sign } from "./round";
+import {
+    type Game,
+    hasClosed,
+    type Match,
+    type MatchOdds,
+    type Round,
+    type RoundOdds,
+    type Sign,
+} from "./round";
 
-/** How long an answer is reused at most, so that a busy evening is still only a few calls. */
-const MAX_CACHE_SECONDS = 60;
+/** How long Svenska Spel gets to answer. */
+const ANSWER_WITHIN_MS = 10_000;
 
-/** The fields we use from Svenska Spel's undocumented draws endpoint. */
+// The fields we use from Svenska Spel's undocumented API.
+
+/** Answers about the rounds that are open. */
 interface DrawsResponse {
     draws: Draw[];
+}
+
+/** Answers about one round, also after it has closed. */
+interface DrawResponse {
+    draw: Draw;
 }
 
 interface Draw {
@@ -37,35 +52,60 @@ interface SignValues {
     two: string | null;
 }
 
-/**
- * The current round according to the API at `baseUrl`, see {@link parseCurrentRound}.
- * Everyone served by the same Cloudflare data centre shares one answer for a while.
- */
-export async function fetchCurrentRound(baseUrl: string, game: Game): Promise<Round | null> {
-    const url = `${baseUrl}/draw/1/${game}/draws`;
-    const cache = await caches.open("current-round");
-    const cached = await cache.match(url);
-    if (cached) return cached.json<Round | null>();
-
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Svenska Spel answered ${response.status} for ${game}`);
-    const draws = await response.json<DrawsResponse>();
-    const now = new Date();
-    const round = parseCurrentRound(game, draws, now);
-    await cache.put(
-        url,
-        Response.json(round, {
-            headers: { "Cache-Control": `max-age=${cacheSeconds(round, now)}` },
-        }),
-    );
-    return round;
+/** How to reach Svenska Spel's API. */
+export interface SvenskaSpelApi {
+    baseUrl: string;
+    /** How long an answer is reused, so that a busy evening is still only a few calls. */
+    cacheSeconds: number;
 }
 
-/** Never past the deadline, so that a cached round is always still open. */
-function cacheSeconds(round: Round | null, now: Date): number {
-    if (!round) return MAX_CACHE_SECONDS;
-    const secondsLeft = Math.floor((Date.parse(round.closesAt) - now.getTime()) / 1000);
-    return Math.min(MAX_CACHE_SECONDS, secondsLeft);
+/** The current round according to Svenska Spel, see {@link parseCurrentRound}. */
+export function fetchCurrentRound(api: SvenskaSpelApi, game: Game): Promise<Round | null> {
+    return fetchCached(
+        api,
+        `${game}/draws`,
+        (answer: DrawsResponse) => parseCurrentRound(game, answer, new Date()),
+        // Never past the deadline, so that a cached round is always still open.
+        (round) => (round ? secondsUntil(round.closesAt) : Infinity),
+    );
+}
+
+/** The latest odds and Svenska folket for a round, which may have closed. */
+export function fetchOdds(
+    api: SvenskaSpelApi,
+    { game, number }: Pick<Round, "game" | "number">,
+): Promise<RoundOdds> {
+    return fetchCached(api, `${game}/draws/${number}`, parseOdds);
+}
+
+/**
+ * What `read` makes of Svenska Spel's answer. Everyone served by the same Cloudflare data
+ * centre shares it for a while, or at most for as many seconds as `usableFor` says.
+ */
+async function fetchCached<Answer, T>(
+    { baseUrl, cacheSeconds }: SvenskaSpelApi,
+    path: string,
+    read: (answer: Answer) => T,
+    usableFor: (value: T) => number = () => Infinity,
+): Promise<T> {
+    const url = `${baseUrl}/draw/1/${path}`;
+    const cache = await caches.open("svenska-spel");
+    const cached = await cache.match(url);
+    if (cached) return cached.json<T>();
+
+    const response = await fetch(url, { signal: AbortSignal.timeout(ANSWER_WITHIN_MS) });
+    if (!response.ok) throw new Error(`Svenska Spel answered ${response.status} for ${path}`);
+    const value = read(await response.json<Answer>());
+    const maxAge = Math.min(cacheSeconds, usableFor(value));
+    await cache.put(
+        url,
+        Response.json(value, { headers: { "Cache-Control": `max-age=${maxAge}` } }),
+    );
+    return value;
+}
+
+function secondsUntil(time: string): number {
+    return Math.floor((Date.parse(time) - Date.now()) / 1_000);
 }
 
 /**
@@ -87,15 +127,22 @@ export function parseCurrentRound(game: Game, { draws }: DrawsResponse, now: Dat
     };
 }
 
-function parseMatch({ eventNumber, match, odds, svenskaFolket }: DrawEvent): Match {
+function parseMatch({ eventNumber, match }: DrawEvent): Match {
     return {
         number: eventNumber,
         home: teamName(match.participants, "home"),
         away: teamName(match.participants, "away"),
         startsAt: match.matchStart,
-        odds: parseSignValues(odds),
-        svenskaFolket: parseSignValues(svenskaFolket),
     };
+}
+
+export function parseOdds({ draw }: DrawResponse): RoundOdds {
+    return Object.fromEntries(
+        draw.drawEvents.map(({ eventNumber, odds, svenskaFolket }): [number, MatchOdds] => [
+            eventNumber,
+            { odds: parseSignValues(odds), svenskaFolket: parseSignValues(svenskaFolket) },
+        ]),
+    );
 }
 
 /** The ISO week that a time falls in, in Sweden. */

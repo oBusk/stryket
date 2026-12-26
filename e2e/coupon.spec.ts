@@ -141,7 +141,9 @@ test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }
 test("leaves out odds and Svenska folket that aren't published", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds({ ...WEEK_52, published: false });
 
+    const answered = page.waitForResponse("**/*fetchCouponOdds*");
     await createCoupon(page);
+    await (await answered).finished();
 
     const signs = signsOf(page, "Newcastle – Manchester City");
     await expect(signs).toHaveText(["1", "X", "2"], { useInnerText: true });

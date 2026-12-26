@@ -2,6 +2,7 @@ import { Portal } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 
 import { couponStateQuery, joinCoupon, reconnect } from "../coupon/couponQuery";
+import { createOdds } from "../coupon/createOdds";
 import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
 import type { Joined, Participant } from "../coupon/proposal";
@@ -43,6 +44,10 @@ export function CouponContent(props: {
     // The device's clock can be slow, but the server refuses changes all the same.
     const locked = () => closed() || state().locked;
 
+    const odds = createOdds({
+        couponId: () => props.couponId,
+        closesAt: () => props.round.closesAt,
+    });
     const picks = createPicks({
         couponId: () => props.couponId,
         state,
@@ -139,6 +144,7 @@ export function CouponContent(props: {
             </div>
             <CouponMatches
                 matches={props.round.matches}
+                odds={odds()}
                 yours={yours()}
                 others={others()}
                 locked={locked()}

@@ -14,12 +14,16 @@
     "vars": {
         // Browser tests point this at a fake, see e2e/fixtures.ts.
         "SVENSKA_SPEL_URL": "https://api.www.svenskaspel.se",
+        // How long an answer from Svenska Spel is reused. Browser tests that need new answers
+        // shorten it.
+        "CACHE_SECONDS": 60,
     },
     // Previews don't inherit vars or bindings from production, see
     // https://developers.cloudflare.com/workers/previews/configuration/
     "previews": {
         "vars": {
             "SVENSKA_SPEL_URL": "https://api.www.svenskaspel.se",
+            "CACHE_SECONDS": 60,
         },
     },
 }

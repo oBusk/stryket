@@ -2,7 +2,7 @@ import { createMemo, createUniqueId, For, Show } from "solid-js";
 
 import { shortNames } from "../coupon/names";
 import { isAgreed, type Pick, type ShownProposal } from "../coupon/proposal";
-import { type Match, type Sign, SIGNS } from "../round/round";
+import { type Match, type RoundOdds, type Sign, SIGNS } from "../round/round";
 
 const oddsFormat = new Intl.NumberFormat("sv-SE", {
     minimumFractionDigits: 2,
@@ -22,6 +22,7 @@ interface Vote {
 
 export function CouponMatches(props: {
     matches: Match[];
+    odds: RoundOdds;
     /** Missing until you have chosen a name. */
     yours?: ShownProposal;
     /** In the order they joined. */
@@ -87,8 +88,10 @@ export function CouponMatches(props: {
                                                 props.yours?.pickOf(match.number).includes(sign) ??
                                                 false
                                             }
-                                            odds={match.odds?.[sign]}
-                                            svenskaFolket={match.svenskaFolket?.[sign]}
+                                            odds={props.odds[match.number]?.odds?.[sign]}
+                                            svenskaFolket={
+                                                props.odds[match.number]?.svenskaFolket?.[sign]
+                                            }
                                             disabled={props.locked}
                                             votes={votes()}
                                             onTap={() => props.onTap(match.number, sign)}
@@ -179,8 +182,12 @@ function SignButton(props: {
                 <VoteBadges votes={props.votes} class="invisible" />
                 <VoteBadges votes={voters()} />
             </span>
+            {/* Takes up its space before it's known, so that the matches stay in place when it
+                arrives. On a narrow phone that is two lines. */}
+            <span class={["text-sm", { invisible: props.svenskaFolket === undefined }]}>
+                {props.svenskaFolket ?? 99} % av folket
+            </span>
             <Show when={props.svenskaFolket !== undefined}>
-                <span class="text-sm">{props.svenskaFolket} % av folket</span>
                 <span
                     data-testid="svenska-folket-bar"
                     class={[
