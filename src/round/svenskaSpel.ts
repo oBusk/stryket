@@ -1,11 +1,26 @@
-import { type Game, hasClosed, type Match, type Round, type Sign } from "./round";
+import {
+    type Game,
+    hasClosed,
+    type Match,
+    type MatchOdds,
+    type Round,
+    type RoundOdds,
+    type Sign,
+} from "./round";
 
 /** How long Svenska Spel gets to answer. */
 const ANSWER_WITHIN_MS = 10_000;
 
-/** The fields we use from Svenska Spel's undocumented draws endpoint. */
+// The fields we use from Svenska Spel's undocumented API.
+
+/** Answers about the rounds that are open. */
 interface DrawsResponse {
     draws: Draw[];
+}
+
+/** Answers about one round, also after it has closed. */
+interface DrawResponse {
+    draw: Draw;
 }
 
 interface Draw {
@@ -46,45 +61,51 @@ export interface SvenskaSpelApi {
 
 /** The current round according to Svenska Spel, see {@link parseCurrentRound}. */
 export function fetchCurrentRound(api: SvenskaSpelApi, game: Game): Promise<Round | null> {
-    return readDraws(api, game, (answer) => parseCurrentRound(game, answer, new Date()));
+    return fetchCached(
+        api,
+        `${game}/draws`,
+        (answer: DrawsResponse) => parseCurrentRound(game, answer, new Date()),
+        // Never past the deadline, so that a cached round is always still open.
+        (round) => (round ? secondsUntil(round.closesAt) : Infinity),
+    );
 }
 
-/** The latest about one round, or null if Svenska Spel no longer offers it. */
-export function fetchRound(api: SvenskaSpelApi, game: Game, number: number): Promise<Round | null> {
-    return readDraws(api, game, (answer) => parseRound(game, answer, number));
+/** The latest odds and Svenska folket for a round, which may have closed. */
+export function fetchOdds(
+    api: SvenskaSpelApi,
+    { game, number }: Pick<Round, "game" | "number">,
+): Promise<RoundOdds> {
+    return fetchCached(api, `${game}/draws/${number}`, parseOdds);
 }
 
 /**
- * What `read` makes of the game's draws. Everyone served by the same Cloudflare data centre
- * shares one answer for a while, but never one that couldn't be read.
+ * What `read` makes of Svenska Spel's answer. Everyone served by the same Cloudflare data
+ * centre shares it for a while, or at most for as many seconds as `usableFor` says.
  */
-async function readDraws<T>(
+async function fetchCached<Answer, T>(
     { baseUrl, cacheSeconds }: SvenskaSpelApi,
-    game: Game,
-    read: (answer: DrawsResponse) => T,
+    path: string,
+    read: (answer: Answer) => T,
+    usableFor: (value: T) => number = () => Infinity,
 ): Promise<T> {
-    const url = `${baseUrl}/draw/1/${game}/draws`;
-    const cache = await caches.open("draws");
+    const url = `${baseUrl}/draw/1/${path}`;
+    const cache = await caches.open("svenska-spel");
     const cached = await cache.match(url);
-    if (cached) return read(await cached.json<DrawsResponse>());
+    if (cached) return cached.json<T>();
 
     const response = await fetch(url, { signal: AbortSignal.timeout(ANSWER_WITHIN_MS) });
-    if (!response.ok) throw new Error(`Svenska Spel answered ${response.status} for ${game}`);
-    const answer = await response.json<DrawsResponse>();
-    const result = read(answer);
-    const maxAge = Math.min(cacheSeconds, secondsToNextDeadline(answer));
+    if (!response.ok) throw new Error(`Svenska Spel answered ${response.status} for ${path}`);
+    const value = read(await response.json<Answer>());
+    const maxAge = Math.min(cacheSeconds, usableFor(value));
     await cache.put(
         url,
-        Response.json(answer, { headers: { "Cache-Control": `max-age=${maxAge}` } }),
+        Response.json(value, { headers: { "Cache-Control": `max-age=${maxAge}` } }),
     );
-    return result;
+    return value;
 }
 
-/** Another round may open when one closes, so an answer is out of date from then on. */
-function secondsToNextDeadline({ draws }: DrawsResponse): number {
-    const now = Date.now();
-    const deadlines = draws.map((d) => Date.parse(d.regCloseTime)).filter((time) => time > now);
-    return Math.floor((Math.min(...deadlines) - now) / 1_000);
+function secondsUntil(time: string): number {
+    return Math.floor((Date.parse(time) - Date.now()) / 1_000);
 }
 
 /**
@@ -95,19 +116,7 @@ export function parseCurrentRound(game: Game, { draws }: DrawsResponse, now: Dat
     const [draw] = draws
         .filter((d) => d.drawState === "Open" && !hasClosed(d.regCloseTime, now))
         .sort((a, b) => Date.parse(a.regCloseTime) - Date.parse(b.regCloseTime));
-    return draw ? toRound(game, draw) : null;
-}
-
-/**
- * The round with the number, or null if it isn't there. It is found also when it has closed,
- * since that may be because its deadline was moved to an earlier time.
- */
-export function parseRound(game: Game, { draws }: DrawsResponse, number: number): Round | null {
-    const draw = draws.find((d) => d.drawNumber === number);
-    return draw ? toRound(game, draw) : null;
-}
-
-function toRound(game: Game, draw: Draw): Round {
+    if (!draw) return null;
     return {
         game,
         number: draw.drawNumber,
@@ -118,15 +127,22 @@ function toRound(game: Game, draw: Draw): Round {
     };
 }
 
-function parseMatch({ eventNumber, match, odds, svenskaFolket }: DrawEvent): Match {
+function parseMatch({ eventNumber, match }: DrawEvent): Match {
     return {
         number: eventNumber,
         home: teamName(match.participants, "home"),
         away: teamName(match.participants, "away"),
         startsAt: match.matchStart,
-        odds: parseSignValues(odds),
-        svenskaFolket: parseSignValues(svenskaFolket),
     };
+}
+
+export function parseOdds({ draw }: DrawResponse): RoundOdds {
+    return Object.fromEntries(
+        draw.drawEvents.map(({ eventNumber, odds, svenskaFolket }): [number, MatchOdds] => [
+            eventNumber,
+            { odds: parseSignValues(odds), svenskaFolket: parseSignValues(svenskaFolket) },
+        ]),
+    );
 }
 
 /** The ISO week that a time falls in, in Sweden. */

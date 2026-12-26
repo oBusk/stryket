@@ -38,26 +38,32 @@ function drawEventsOf({ published = true, odds, svenskaFolket }: FakeRound): obj
     ];
 }
 
+const DRAWS_URL = /^\/draw\/1\/stryktipset\/draws(?:\/(\d+))?$/;
+
 /** Stands in for Svenska Spel's API. No round is open until a test says so. */
 export class FakeSvenskaSpel {
-    /** How many times the app has asked for the rounds. */
+    /** How many times the app has asked for the rounds that are open. */
     requests = 0;
     #draws: object[] = [];
+    /** Every round there has been, by number. Like the real API, it answers about closed ones. */
+    #known = new Map<string, object>();
     #trouble: "error" | "silence" | null = null;
     #server = createServer((request, answer) => {
-        if (request.url !== "/draw/1/stryktipset/draws") {
-            answer.writeHead(404).end();
-            return;
-        }
-        this.requests++;
+        const [url, number] = DRAWS_URL.exec(request.url ?? "") ?? [];
+        if (url && !number) this.requests++;
         if (this.#trouble === "silence") return;
         if (this.#trouble === "error") {
             answer.writeHead(503).end();
             return;
         }
+        const body = number ? { draw: this.#known.get(number) } : { draws: this.#draws };
+        if (!url || (number && !body.draw)) {
+            answer.writeHead(404).end();
+            return;
+        }
         // The real API sets a cookie on every answer, which some caches refuse to store.
         answer.writeHead(200, { "Content-Type": "application/json", "Set-Cookie": "devid=fake" });
-        answer.end(JSON.stringify({ draws: this.#draws }));
+        answer.end(JSON.stringify(body));
     });
 
     /** Starts answering, and returns the address to use as SVENSKA_SPEL_URL. */
@@ -75,6 +81,8 @@ export class FakeSvenskaSpel {
             rowPrice: round.rowPrice ?? draw.rowPrice,
             drawEvents: drawEventsOf(round),
         }));
+        for (const [index, { number }] of rounds.entries())
+            this.#known.set(String(number), this.#draws[index]);
     }
 
     /** From now on answers with an error, or never answers at all. */
@@ -90,6 +98,7 @@ export class FakeSvenskaSpel {
     reset(): void {
         this.requests = 0;
         this.#draws = [];
+        this.#known.clear();
         this.#trouble = null;
         // Lets go of requests that were never answered.
         this.#server.closeAllConnections();

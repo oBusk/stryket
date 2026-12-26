@@ -1,6 +1,6 @@
 import { createMemo, Errored, Loading, Show } from "solid-js";
 
-import { couponRoundQuery, couponStateQuery } from "../coupon/couponQuery";
+import { couponRoundQuery } from "../coupon/couponQuery";
 import { Deadline } from "../round/Deadline";
 import { roundName } from "../round/round";
 import { browserOnly } from "./browserOnly";
@@ -10,7 +10,6 @@ import { ProblemPage } from "./ProblemPage";
 import { ShareButton } from "./ShareButton";
 
 const BrowserCouponContent = browserOnly(CouponContent);
-const BrowserLiveDeadline = browserOnly(LiveDeadline);
 
 export function CouponPage(props: { id: string }) {
     return (
@@ -49,12 +48,7 @@ function Coupon(props: { id: string }) {
                         <div class="flex items-center justify-between gap-2">
                             <div>
                                 <h1 class="text-2xl font-bold">{roundName(found())}</h1>
-                                <Loading fallback={<Deadline closesAt={found().closesAt} />}>
-                                    <BrowserLiveDeadline
-                                        couponId={props.id}
-                                        fallback={<Deadline closesAt={found().closesAt} />}
-                                    />
-                                </Loading>
+                                <Deadline closesAt={found().closesAt} />
                             </div>
                             <ShareButton couponId={props.id} title={roundName(found())} />
                         </div>
@@ -63,6 +57,7 @@ function Coupon(props: { id: string }) {
                     <Loading fallback={<FetchingMatches />}>
                         <BrowserCouponContent
                             couponId={props.id}
+                            round={found()}
                             headingSlot={() => headingSlot}
                             fallback={<FetchingMatches />}
                         />
@@ -71,12 +66,6 @@ function Coupon(props: { id: string }) {
             )}
         </Show>
     );
-}
-
-/** The deadline as the coupon has it now, since Svenska Spel can move it. */
-function LiveDeadline(props: { couponId: string }) {
-    const state = createMemo(() => couponStateQuery(props.couponId));
-    return <Deadline closesAt={state().round.closesAt} />;
 }
 
 function FetchingMatches() {

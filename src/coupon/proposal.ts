@@ -1,4 +1,4 @@
-import { type Round, type Sign, SIGNS } from "../round/round";
+import { type Sign, SIGNS } from "../round/round";
 
 /** The signs chosen for one match, always in the order 1, X, 2. Empty means no pick. */
 export type Pick = Sign[];
@@ -23,25 +23,14 @@ export interface ShownProposal {
     statusOf: (match: number) => PickStatus;
 }
 
-/** Everything on a coupon that can change while it is open. */
+/** Everything on a coupon that its participants change, and whether they still can. */
 export interface CouponState {
     /** Goes up with every change, so that of two states it's clear which is newer. */
     version: number;
     /** In the order they joined. */
     participants: Participant[];
-    /** The coupon's own copy of its round, with the latest odds, Svenska folket and deadline. */
-    round: Round;
-    freshness: Freshness;
     /** Whether betting had closed by the server's clock when this was sent. */
     locked: boolean;
-}
-
-/** How current a coupon's odds, Svenska folket and deadline are. */
-export interface Freshness {
-    /** Whether the last attempt to update them failed. */
-    outdated: boolean;
-    /** When they were last fetched, in ms since 1970. Null if the coupon is older than this. */
-    fetchedAt: number | null;
 }
 
 /** What joining gives: you, and a version of the coupon's state that includes you. */

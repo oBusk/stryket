@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import response from "./fixtures/stryktipset-4985.json";
-import { parseCurrentRound, parseRound } from "./svenskaSpel";
+import { parseCurrentRound, parseOdds } from "./svenskaSpel";
 
 /** The day before the saved round closes. */
 const NOW = new Date("2026-12-25T12:00:00+01:00");
@@ -24,24 +24,7 @@ test("reads the open round from a real response", () => {
         home: "Newcastle",
         away: "Manchester City",
         startsAt: "2026-12-26T21:00:00+01:00",
-        odds: { "1": 4, X: 4.2, "2": 1.88 },
-        svenskaFolket: { "1": 26, X: 26, "2": 48 },
     });
-});
-
-test("leaves out odds and Svenska folket until they are published", () => {
-    const [draw] = response.draws;
-    const [event] = draw.drawEvents;
-    const unpublished = { ...event, odds: null, svenskaFolket: null };
-    const round = parseCurrentRound(
-        "stryktipset",
-        { draws: [{ ...draw, drawEvents: [unpublished] }] },
-        NOW,
-    );
-
-    expect(round?.matches[0]).toMatchObject({ home: "Newcastle", away: "Manchester City" });
-    expect(round?.matches[0].odds).toBeUndefined();
-    expect(round?.matches[0].svenskaFolket).toBeUndefined();
 });
 
 test("reads the round that closes first when several are open", () => {
@@ -78,27 +61,29 @@ test("leaves out a round from its deadline on, even if it is still marked as ope
     expect(parseCurrentRound("stryktipset", { draws: [draw, next] }, deadline)?.number).toBe(4986);
 });
 
-test("finds a round by its number, whichever closes first", () => {
+test("reads the odds and Svenska folket of each match in a round", () => {
     const [draw] = response.draws;
-    const earlier = { ...draw, drawNumber: 4984, regCloseTime: "2026-12-25T15:59:00+01:00" };
 
-    const round = parseRound("stryktipset", { draws: [earlier, draw] }, 4985);
+    const odds = parseOdds({ draw });
 
-    expect(round?.number).toBe(4985);
-    expect(round?.closesAt).toBe("2026-12-26T15:59:00+01:00");
-    expect(round?.matches).toHaveLength(13);
+    expect(Object.keys(odds)).toHaveLength(13);
+    expect(odds[1]).toEqual({
+        odds: { "1": 4, X: 4.2, "2": 1.88 },
+        svenskaFolket: { "1": 26, X: 26, "2": 48 },
+    });
 });
 
-test("finds a round that has closed, with the deadline it got", () => {
+test("leaves out odds and Svenska folket that aren't published", () => {
     const [draw] = response.draws;
-    const closed = { ...draw, drawState: "Closed", regCloseTime: "2026-12-26T14:59:00+01:00" };
+    const [event] = draw.drawEvents;
+    const drawEvents = [
+        { ...event, odds: null, svenskaFolket: null },
+        // Like a round that closed a few weeks ago.
+        { ...event, eventNumber: 2, odds: null },
+    ];
 
-    expect(parseRound("stryktipset", { draws: [closed] }, 4985)?.closesAt).toBe(
-        "2026-12-26T14:59:00+01:00",
-    );
-});
+    const odds = parseOdds({ draw: { ...draw, drawEvents } });
 
-test("finds no other round when the one asked for is gone", () => {
-    expect(parseRound("stryktipset", response, 4984)).toBeNull();
-    expect(parseRound("stryktipset", { draws: [] }, 4985)).toBeNull();
+    expect(odds[1]).toEqual({});
+    expect(odds[2]).toEqual({ svenskaFolket: { "1": 26, X: 26, "2": 48 } });
 });

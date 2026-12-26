@@ -3,26 +3,33 @@ import { respond } from "@solidjs/web";
 import { GET } from "@solidjs/web/server-functions";
 import { exports } from "cloudflare:workers";
 
-import { fetchOpenRound } from "../round/openRound";
-import type { RoundHeading } from "../round/round";
+import { fetchLatestOdds, fetchOpenRound } from "../round/openRound";
+import type { Round, RoundOdds } from "../round/round";
 import { connectToCoupon } from "./liveCoupon";
 import type { CouponSummary, Joined, Pick } from "./proposal";
 
-/**
- * What the server needs of the coupon's round to render the heading, or null if there is no such
- * coupon. The rest comes with the coupon's state.
- */
-export const couponRoundQuery = query(async (id: string): Promise<RoundHeading | null> => {
+/** The coupon's own copy of its round, or null if there is no such coupon. */
+export const couponRoundQuery = query(async (id: string): Promise<Round | null> => {
     "use server";
-    const round = await exports.Coupon.getByName(id).getRound();
-    return round && { game: round.game, week: round.week, closesAt: round.closesAt };
+    return exports.Coupon.getByName(id).getRound();
 }, "couponRound");
 
 /**
- * The coupon's round, who is on it and what they have picked, kept up to date while something on the page
+ * Who is on the coupon and what they have picked, kept up to date while something on the page
  * reads it. After a lost connection it reconnects by itself, and `status` tells which it is.
  */
 export const couponStateQuery = liveQuery(connectToCoupon, "couponState");
+
+/**
+ * The latest odds and Svenska folket for the coupon's round, or null if there is no such coupon.
+ * It asks by coupon and not by round, so that nobody can make us ask Svenska Spel about any
+ * round they like. Not a `query`, for the same reason as {@link fetchCouponSummary}.
+ */
+export const fetchCouponOdds = GET(async (id: string): Promise<RoundOdds | null> => {
+    "use server";
+    const round = await exports.Coupon.getByName(id).getRound();
+    return round && fetchLatestOdds(round);
+});
 
 /** Fetches the coupon's state again over a new connection, without waiting to reconnect. */
 export function reconnect(id: string): void {

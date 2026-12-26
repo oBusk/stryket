@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 
-import type { Round } from "./round";
-import { fetchCurrentRound, fetchRound, type SvenskaSpelApi } from "./svenskaSpel";
+import type { Round, RoundOdds } from "./round";
+import { fetchCurrentRound, fetchOdds, type SvenskaSpelApi } from "./svenskaSpel";
 
 // Runs on the server only.
 
@@ -15,7 +15,7 @@ export function fetchOpenRound(): Promise<Round | null> {
     return fetchCurrentRound(svenskaSpel(), "stryktipset");
 }
 
-/** The latest about a round, or null if it is no longer there. */
-export function fetchLatestRound({ game, number }: Round): Promise<Round | null> {
-    return fetchRound(svenskaSpel(), game, number);
+/** The latest odds and Svenska folket for a round, also after it has closed. */
+export function fetchLatestOdds(round: Round): Promise<RoundOdds> {
+    return fetchOdds(svenskaSpel(), round);
 }

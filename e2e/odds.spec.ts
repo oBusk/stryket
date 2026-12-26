@@ -1,0 +1,185 @@
+import type { Page } from "@playwright/test";
+
+import {
+    createCoupon,
+    expectSaved,
+    expectSigns,
+    join,
+    matchArticle,
+    NEWCASTLE,
+    signButton,
+    signsOf,
+} from "./couponPage";
+import { type FakeRound, WEEK_52 } from "./fakeSvenskaSpel";
+import { expect, test } from "./fixtures";
+
+// Every question reaches the fake, so that a new answer shows at once.
+test.use({ vars: { CACHE_SECONDS: 0 } });
+
+const ASK_EVERY = "05:00";
+
+const NEW_VALUES = {
+    odds: ["3,50", "4,00", "2,10"],
+    svenskaFolket: ["30", "25", "45"],
+} satisfies Partial<FakeRound>;
+
+const expectValues = (page: Page, ...values: [string, string][]) =>
+    expect(signsOf(page, NEWCASTLE)).toHaveText(
+        // Who has picked the sign can stand in between.
+        values.map(([odds, share]) => new RegExp(`${odds}\\s.*\\b${share} % av folket$`, "s")),
+        { useInnerText: true },
+    );
+const expectFirstValues = (page: Page) =>
+    expectValues(page, ["4,00", "26"], ["4,20", "26"], ["1,88", "48"]);
+const expectNewValues = (page: Page) =>
+    expectValues(page, ["3,50", "30"], ["4,00", "25"], ["2,10", "45"]);
+const expectNoValues = (page: Page) =>
+    expect(signsOf(page, NEWCASTLE)).toHaveText(["1", "X", "2"], { useInnerText: true });
+
+/** Counts how many times the page asks for odds from now on. */
+function countQuestions(page: Page): () => number {
+    let asked = 0;
+    page.on("request", (request) => {
+        if (request.url().includes("fetchCouponOdds")) asked++;
+    });
+    return () => asked;
+}
+
+const returnToPage = (page: Page) =>
+    page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
+
+test("new odds and Svenska folket appear without a reload", async ({ page, svenskaSpel }) => {
+    await page.clock.install();
+    svenskaSpel.openRounds(WEEK_52);
+    await createCoupon(page);
+    await expectFirstValues(page);
+
+    // The next round has opened too, with the values from before.
+    const next = { number: 4986, closesAt: "2100-01-02T15:59:00+01:00" };
+    svenskaSpel.openRounds(next, { ...WEEK_52, ...NEW_VALUES });
+    await page.clock.fastForward(ASK_EVERY);
+
+    await expectNewValues(page);
+});
+
+test("new odds appear when someone returns to the page", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await createCoupon(page);
+    await expectFirstValues(page);
+
+    svenskaSpel.openRounds({ ...WEEK_52, ...NEW_VALUES });
+    await returnToPage(page);
+
+    await expectNewValues(page);
+});
+
+test("the matches are there before the odds, and stay in place", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    const { promise: released, resolve: release } = Promise.withResolvers<void>();
+    await page.route("**/*fetchCouponOdds*", async (route) => {
+        await released;
+        await route.continue();
+    });
+    await createCoupon(page);
+    await expect(page.getByRole("article")).toHaveCount(13);
+    await expectNoValues(page);
+    const last = page.getByRole("article").last();
+    const before = await last.boundingBox();
+
+    release();
+
+    await expectFirstValues(page);
+    expect(await last.boundingBox()).toEqual(before);
+});
+
+test("new odds don't get in the way of a tap", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await createCoupon(page);
+    await join(page, "Åsa");
+    await expectFirstValues(page);
+    await signButton(page, NEWCASTLE, "1").hover();
+    await page.mouse.down();
+
+    svenskaSpel.openRounds({ ...WEEK_52, ...NEW_VALUES });
+    await returnToPage(page);
+    await expectNewValues(page);
+    await page.mouse.up();
+
+    await expectSigns(page, NEWCASTLE, "1");
+});
+
+test("picking doesn't ask for odds", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await createCoupon(page);
+    await expectFirstValues(page);
+    const asked = countQuestions(page);
+
+    await join(page, "Åsa");
+    await signButton(page, NEWCASTLE, "1").click();
+    await expectSaved(page);
+    await expect(matchArticle(page, NEWCASTLE).getByText("Du", { exact: true })).not.toHaveCount(0);
+
+    expect(asked()).toBe(0);
+});
+
+test("asks once more at the deadline and then stops, but still shows odds later", async ({
+    page,
+    svenskaSpel,
+}) => {
+    await page.clock.install();
+    const closing = { number: 4985, closesAt: new Date(Date.now() + 6_000).toISOString() };
+    svenskaSpel.openRounds(closing);
+    await createCoupon(page);
+    await expectFirstValues(page);
+    svenskaSpel.openRounds({ ...closing, ...NEW_VALUES });
+
+    await expect(page.getByText("Kupongen är låst")).toBeVisible({ timeout: 8_000 });
+    await expectNewValues(page);
+
+    const asked = countQuestions(page);
+    await page.clock.fastForward(ASK_EVERY);
+    await returnToPage(page);
+    // Time for a question to be sent.
+    await page.waitForTimeout(500);
+    expect(asked()).toBe(0);
+
+    await page.reload();
+    await expectNewValues(page);
+});
+
+for (const trouble of ["error", "silence"] as const) {
+    test(`a coupon opens and works when Svenska Spel gives ${trouble}`, async ({
+        page,
+        browser,
+        baseURL,
+        svenskaSpel,
+    }) => {
+        await page.clock.install();
+        svenskaSpel.openRounds(WEEK_52);
+        await createCoupon(page);
+        await expectFirstValues(page);
+        svenskaSpel.goDown(trouble);
+
+        const friend = await browser.newPage({ baseURL });
+        await friend.goto(page.url());
+        await join(friend, "Bo");
+        await signButton(friend, NEWCASTLE, "1").click();
+        await expectSaved(friend);
+        await expectSigns(friend, NEWCASTLE, "1");
+        await friend.close();
+
+        // Someone who has odds on screen keeps them, until there are new ones.
+        const answered = page.waitForEvent("requestfinished", {
+            predicate: (request) => request.url().includes("fetchCouponOdds"),
+            timeout: 15_000,
+        });
+        await page.clock.fastForward(ASK_EVERY);
+        await answered;
+        await expectFirstValues(page);
+
+        svenskaSpel.comeBack();
+        svenskaSpel.openRounds({ ...WEEK_52, ...NEW_VALUES });
+        await page.clock.fastForward(ASK_EVERY);
+        await expectNewValues(page);
+    });
+}
