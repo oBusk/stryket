@@ -1,21 +1,20 @@
 // `pnpm dev:snapshot`: the dev server, reading a saved round instead of asking Svenska Spel.
-// For when no round is open, or Svenska Spel can't be reached, as in cloud sessions.
+// For when no round is open, or Svenska Spel can't be reached.
 
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 import { FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel.ts";
 
 const svenskaSpel = new FakeSvenskaSpel();
 svenskaSpel.openRounds(WEEK_52);
 
-const vite = spawn("vite", process.argv.slice(2), {
+// Not the `vite` command: on Windows that is a script, which can't be started without a shell.
+const viteCli = fileURLToPath(new URL("bin/vite.js", import.meta.resolve("vite/package.json")));
+const vite = spawn(process.execPath, [viteCli, ...process.argv.slice(2)], {
     stdio: "inherit",
-    env: {
-        ...process.env,
-        SVENSKA_SPEL_URL: await svenskaSpel.listen(),
-        // Makes the line above override `vars` in wrangler.jsonc.
-        CLOUDFLARE_INCLUDE_PROCESS_ENV: "true",
-    },
+    // Read by vite.config.ts.
+    env: { ...process.env, DEV_SVENSKA_SPEL_URL: await svenskaSpel.listen() },
 });
 
 // Ctrl+C reaches Vite too. Stop when it has.

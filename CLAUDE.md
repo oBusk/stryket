@@ -20,6 +20,6 @@ When starting work on a ticket, once you've read its title and before the first 
 - If the branch name was auto-generated (`claude/...`) and hasn't been pushed, rename it with `git branch -m <number>-<short-slug>`.
     - Except in cloud sessions (`CLAUDE_CODE_REMOTE=true`): keep the assigned branch name, since only that branch may be pushed.
 
-### Cloud sessions
+### Running the app
 
-When `CLAUDE_CODE_REMOTE=true`, run the app with `pnpm dev:snapshot`, not `pnpm dev`, which can't reach Svenska Spel from there. For live answers, `curl` the API at `SVENSKA_SPEL_URL` in `wrangler.jsonc`.
+`pnpm dev` reads the current round from Svenska Spel. When no round is open, or a cloud environment doesn't allow `api.www.svenskaspel.se`, use `pnpm dev:snapshot`, which has a saved round that is always open. To see the live answers, `curl https://api.www.svenskaspel.se/draw/1/stryktipset/draws`, or `.../draws/<number>` for one round.
