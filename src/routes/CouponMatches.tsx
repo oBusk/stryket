@@ -1,8 +1,8 @@
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 
-import { shortNames } from "../coupon/names";
-import { isAgreed, type Pick, type ShownProposal } from "../coupon/proposal";
-import { type Match, type RoundOdds, type Sign, SIGNS } from "../round/round";
+import { YOUR_CHIP } from "../coupon/chips";
+import { type ChipLook, isAgreed, type Pick, type ShownParticipant } from "../coupon/proposal";
+import { type Match, type MatchOdds, type RoundOdds, type Sign, SIGNS } from "../round/round";
 import { Chip } from "./Chip";
 
 const oddsFormat = new Intl.NumberFormat("sv-SE", {
@@ -10,15 +10,11 @@ const oddsFormat = new Intl.NumberFormat("sv-SE", {
     maximumFractionDigits: 2,
 });
 
-/** What you are called on the buttons, instead of your name. */
-const YOU = "Du";
-
-/** What one person has picked for a match, and what they are called on the buttons. */
+/** What one person has picked for a match, and how they are shown on the buttons. */
 interface Vote {
+    /** What screen readers say. */
     name: string;
-    shortName: string;
-    /** Missing for you. */
-    color?: number;
+    chip: ChipLook;
     pick: Pick;
 }
 
@@ -26,9 +22,9 @@ export function CouponMatches(props: {
     matches: Match[];
     odds: RoundOdds;
     /** Missing until you have chosen a name. */
-    yours?: ShownProposal;
+    yours?: ShownParticipant;
     /** In the order they joined. */
-    others: ShownProposal[];
+    others: ShownParticipant[];
     locked: boolean;
     onTap: (match: number, sign: Sign) => void;
     /** Tries again to save a pick that failed. */
@@ -36,27 +32,30 @@ export function CouponMatches(props: {
 }) {
     /** You first, and then the others in the order they joined. */
     function votesOn(match: number): Vote[] {
-        const everyone = [
-            { name: YOU, pick: props.yours?.pickOf(match) ?? [] },
-            ...props.others.map(({ name, color, pickOf }) => ({
-                name,
-                color,
-                pick: pickOf(match),
-            })),
+        return [
+            { name: YOUR_CHIP.label, chip: YOUR_CHIP, pick: props.yours?.pickOf(match) ?? [] },
+            ...props.others.map(({ name, chip, pickOf }) => ({ name, chip, pick: pickOf(match) })),
         ];
-        // Including "Du", so that nobody else is shortened to that.
-        const short = shortNames(everyone.map(({ name }) => name));
-        return everyone.map((person, index) => ({ ...person, shortName: short[index] }));
     }
 
-    const hasOdds = () =>
-        Object.values(props.odds).some(({ odds, svenskaFolket }) => odds ?? svenskaFolket);
+    const isPublished = (value: keyof MatchOdds) =>
+        Object.values(props.odds).some((match) => match[value]);
+    /** What stands under the boxes. Either can be missing, for instance a few weeks later. */
+    const published = () =>
+        [
+            isPublished("odds") && "oddsen",
+            isPublished("svenskaFolket") && "Svenska folkets andel",
+        ].filter(Boolean);
 
     return (
         <>
-            {/* Takes up its space before there are any, like the numbers it is about. */}
-            <p class={["mt-3 text-sm", { invisible: !hasOdds() }]}>
-                Under rutorna står oddsen och Svenska folkets andel.
+            <p class="mt-3 grid text-sm *:col-start-1 *:row-start-1">
+                {/* Takes up the space that is needed for both, so that the matches stay in place
+                    when they arrive. */}
+                <span class="invisible">Under rutorna står oddsen och Svenska folkets andel.</span>
+                <Show when={published().length > 0}>
+                    <span>Under rutorna står {published().join(" och ")}.</span>
+                </Show>
             </p>
             <For each={props.matches}>
                 {(match) => {
@@ -69,7 +68,7 @@ export function CouponMatches(props: {
                                     {match.number}. {match.home} – {match.away}
                                 </h2>
                                 {/* In the same place, so that saving never moves the buttons of a
-                                match that everyone agrees on. */}
+                                    match that everyone agrees on. */}
                                 <div class="grid shrink-0 text-sm *:col-start-1 *:row-start-1">
                                     {/* Always takes up its space, or it could wrap the heading. */}
                                     <span
@@ -190,8 +189,9 @@ function SignButton(props: {
                             .join(", ")}`}
                     </span>
                 </Show>
-                {/* Never what a finger is on, or a tap would be lost when a live update replaces the
-                    vote under it. On a phone, five people with short names need three lines. */}
+                {/* Never what a finger is on, or a tap would be lost when a live update replaces
+                    the vote under it. On a phone, five people with short names need three
+                    lines. */}
                 <span
                     aria-hidden="true"
                     class="pointer-events-none grid min-h-16 min-w-0 grow items-center *:col-start-1 *:row-start-1 sm:min-h-9"
@@ -229,9 +229,7 @@ function SignButton(props: {
 function VoteChips(props: { votes: Vote[]; class?: string }) {
     return (
         <span class={["flex flex-wrap gap-0.5", props.class]}>
-            <For each={props.votes}>
-                {(vote) => <Chip label={vote.shortName} color={vote.color} />}
-            </For>
+            <For each={props.votes}>{(vote) => <Chip look={vote.chip} />}</For>
         </span>
     );
 }

@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 
 import { SIGNS } from "../round/round";
 import { browserOnly } from "./browserOnly";
@@ -36,9 +36,9 @@ function MarkedSigns() {
                             sign === "X" ? "bg-print text-on-print" : "bg-box",
                         ]}
                     >
-                        {sign === "X" && (
+                        <Show when={sign === "X"}>
                             <span class="absolute inset-0 -z-1 delay-300 duration-500 pencil-stroke" />
-                        )}
+                        </Show>
                         {sign}
                     </span>
                 )}

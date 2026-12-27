@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
     <!-- The PNG and ICO icons are rendered from this file, in its light colours. -->
     <style>
-        /* The tile and box use --color-print and --color-on-print from src/App.css. */
+        /* These are --color-print, --color-on-print and --color-pencil from src/App.css. */
         .tile { fill: #0b4ea2 }
         .box { fill: #fff }
         .pencil { fill: #ff5c5c }
         @media (prefers-color-scheme: dark) {
             .tile { fill: #a9cbff }
             .box { fill: #0f2550 }
-            .pencil { fill: #c4001a }
+            .pencil { fill: #e0202f }
         }
     </style>
     <rect class="tile" width="32" height="32" rx="7"/>

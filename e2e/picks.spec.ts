@@ -173,6 +173,20 @@ test("shows a chosen sign by more than its colour", async ({ page }) => {
     await expect(page.getByRole("list", { name: `1. ${NEWCASTLE}` })).toBeVisible();
 });
 
+test("fills the button of a chosen sign, and marks it as yours", async ({ page }) => {
+    await createCoupon(page);
+    await join(page, "Åsa");
+    const box = (sign: "1" | "X") => signButton(page, NEWCASTLE, sign).locator("> span").first();
+    const empty = "rgb(255, 255, 255)";
+    await expect(box("X")).toHaveCSS("background-color", empty);
+
+    await signButton(page, NEWCASTLE, "X").click();
+
+    await expect(box("X")).toHaveCSS("background-color", "rgb(11, 78, 162)");
+    await expect(box("X").getByText("Du", { exact: true }).last()).toBeVisible();
+    await expect(box("1")).toHaveCSS("background-color", empty);
+});
+
 test("keeps an unsaved pick when leaving the coupon and coming back", async ({ page }) => {
     await createCoupon(page);
     await join(page, "Åsa");

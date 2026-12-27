@@ -4,9 +4,11 @@
    - `sheet` and `print` are the tinted paper and its one ink.
    - `box` is what you can tap or write in, left white like the boxes on a real coupon. A sign
      you have picked is filled in, so that it stands out at a glance, and has the logo's
-     pencil stroke across it.
-   - `pencil` is you, and each of the others has a `chip` colour of their own.
-   Each has a light and a dark value, and follows the device's setting. */
+     `pencil` stroke across it.
+   - `lead` is what people have written themselves, such as their names.
+   - `you` is your own chip, and the others take turns with the `chip` colours. Those are the
+     same in light and dark.
+   The rest have a light and a dark value, and follow the device's setting. */
 :root {
     color-scheme: light dark;
 }
@@ -14,14 +16,15 @@
 @theme {
     --font-sans: "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
 
+    /* Repeated in src/Document.tsx, for the browser's own bars. */
     --color-sheet: light-dark(#ccddf6, #0f2550);
     --color-box: light-dark(#fff, #1e3c77);
     /* The same blue as the logo. */
     --color-print: light-dark(#0b4ea2, #a9cbff);
     --color-on-print: light-dark(#fff, #0f2550);
-    --color-pencil: light-dark(#cc1830, #ff8a85);
-    /* The stroke on a filled box, as in the logo. */
-    --color-stroke: light-dark(#ff5c5c, #c4001a);
+    /* The same red as in the logo. */
+    --color-pencil: light-dark(#ff5c5c, #e0202f);
+    --color-you: light-dark(#cc1830, #ff8a85);
     --color-chip-0: #ffd447;
     --color-chip-1: #8fe0c8;
     --color-chip-2: #d6c2ff;
@@ -64,16 +67,21 @@
 
 /* Actions are round and the coupon's boxes are square, to tell them apart. The borders are for
    high contrast modes, which show them and leave out the backgrounds. */
+@utility button-shape {
+    @apply cursor-pointer rounded-full border-2 border-transparent px-4.5 py-2.5 font-semibold;
+    @apply disabled:cursor-default disabled:opacity-60;
+}
+
 @utility button-main {
-    @apply cursor-pointer rounded-full border-2 border-transparent bg-print px-4.5 py-2.5 font-semibold text-on-print disabled:cursor-default disabled:opacity-60;
+    @apply button-shape bg-print text-on-print;
 }
 
 @utility button-plain {
-    @apply cursor-pointer rounded-full border-2 border-transparent bg-box px-4.5 py-2.5 font-semibold text-print disabled:cursor-default disabled:opacity-60;
+    @apply button-shape bg-box text-print;
 }
 
 @utility button-danger {
-    @apply cursor-pointer rounded-full border-2 border-transparent bg-warning px-4.5 py-2.5 font-semibold text-on-warning disabled:cursor-default disabled:opacity-60;
+    @apply button-shape bg-warning text-on-warning;
 }
 
 @utility text-field {
@@ -82,7 +90,7 @@
 
 /* The logo's pencil stroke, which is drawn from the lower left when it appears. */
 @utility pencil-stroke {
-    background: var(--color-stroke);
+    background: var(--color-pencil);
     mask: url("./pencil.svg") center / contain no-repeat;
     forced-color-adjust: none;
     clip-path: inset(0);

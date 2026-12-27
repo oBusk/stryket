@@ -1,7 +1,6 @@
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 
-import { shortNames } from "../coupon/names";
-import { type ShownProposal, totalsOf } from "../coupon/proposal";
+import { type ShownParticipant, type ShownProposal, totalsOf } from "../coupon/proposal";
 import type { Round } from "../round/round";
 import { Chip } from "./Chip";
 
@@ -45,9 +44,9 @@ export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
 /** Everyone on the coupon, with what their proposals add up to. */
 export function ParticipantList(props: {
     /** Missing until you have chosen a name. */
-    yours?: ShownProposal;
+    yours?: ShownParticipant;
     /** In the order they joined. */
-    others: ShownProposal[];
+    others: ShownParticipant[];
     round: Round;
     /** Whether the coupon is locked, so that nobody can be changed. */
     locked: boolean;
@@ -57,46 +56,33 @@ export function ParticipantList(props: {
     /** You first, as on the buttons. */
     const everyone = () => (props.yours ? [props.yours, ...props.others] : props.others);
 
-    /** The same as on the matches. */
-    function labelOf({ id }: ShownProposal): string {
-        const short = shortNames(["Du", ...props.others.map(({ name }) => name)]);
-        return short[props.others.findIndex((other) => other.id === id) + 1];
-    }
-
     return (
         <Show when={everyone().length > 0}>
             <section aria-labelledby={headingId} class="mt-10 pb-4">
                 <h2 id={headingId} class="text-2xl/7 font-bold">
                     Deltagare
                 </h2>
-                <ul class="mt-3 grid gap-4">
+                {/* The chips are as wide as the widest one, up to a limit. */}
+                <ul class="mt-3 grid grid-cols-[fit-content(6rem)_minmax(0,1fr)_auto] gap-x-2 gap-y-4">
                     <For each={everyone()} keyed={({ id }) => id}>
-                        {(proposal) => (
-                            <li class="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-2">
+                        {(participant) => (
+                            <li class="col-span-full grid grid-cols-subgrid items-center">
                                 <span class="grid justify-items-start">
-                                    <Chip
-                                        decorative
-                                        label={labelOf(proposal())}
-                                        color={
-                                            proposal().id === props.yours?.id
-                                                ? undefined
-                                                : proposal().color
-                                        }
-                                    />
+                                    <Chip decorative look={participant().chip} />
                                 </span>
                                 <div>
                                     <p class="font-semibold wrap-anywhere text-lead">
-                                        {proposal().name}
-                                        {proposal().id === props.yours?.id && " (du)"}
+                                        {participant().name}
+                                        {participant().id === props.yours?.id && " (du)"}
                                     </p>{" "}
-                                    <TotalsText proposal={proposal()} round={props.round} />
+                                    <TotalsText proposal={participant()} round={props.round} />
                                 </div>
                                 <Show when={!props.locked}>
                                     <button
                                         type="button"
-                                        aria-label={`Ändra ${proposal().name}`}
-                                        onClick={() => props.onEdit(proposal().id)}
-                                        class="shrink-0 button-plain p-2.5"
+                                        aria-label={`Ändra ${participant().name}`}
+                                        onClick={() => props.onEdit(participant().id)}
+                                        class="button-plain p-2.5"
                                     >
                                         <svg
                                             aria-hidden="true"

@@ -1,6 +1,11 @@
+import type { Page } from "@playwright/test";
+
 import { createCoupon, signsOf } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
+
+/** Says what the numbers under the boxes are. */
+const explanation = (page: Page) => page.getByText(/^Under rutorna står/).filter({ visible: true });
 
 test("one tap creates a coupon that anyone with the link can see", async ({
     page,
@@ -131,6 +136,9 @@ test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }
         ],
         { useInnerText: true },
     );
+    await expect(explanation(page)).toHaveText(
+        "Under rutorna står oddsen och Svenska folkets andel.",
+    );
     for (const [index, share] of [0.26, 0.26, 0.48].entries()) {
         const sign = await signs.nth(index).boundingBox();
         const bar = await signs.nth(index).getByTestId("svenska-folket-bar").boundingBox();
@@ -148,6 +156,16 @@ test("leaves out odds and Svenska folket that aren't published", async ({ page, 
     const signs = signsOf(page, "Newcastle – Manchester City");
     await expect(signs).toHaveText(["1", "X", "2"], { useInnerText: true });
     await expect(page.getByTestId("svenska-folket-bar")).toHaveCount(0);
+    await expect(explanation(page)).toHaveCount(0);
+});
+
+test("doesn't mention odds that are gone", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds({ ...WEEK_52, oddsGone: true });
+
+    await createCoupon(page);
+
+    await expect(signsOf(page, "Newcastle – Manchester City").first()).toContainText("26 %");
+    await expect(explanation(page)).toHaveText("Under rutorna står Svenska folkets andel.");
 });
 
 test("keeps the heading visible while scrolling", async ({ page, svenskaSpel }) => {

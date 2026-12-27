@@ -1,6 +1,7 @@
 import { Portal } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 
+import { chipsOf } from "../coupon/chips";
 import {
     couponStateQuery,
     joinCoupon,
@@ -11,7 +12,7 @@ import {
 import { createOdds } from "../coupon/createOdds";
 import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
-import type { Participant } from "../coupon/proposal";
+import type { Participant, ShownParticipant } from "../coupon/proposal";
 import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
@@ -79,9 +80,16 @@ export function CouponContent(props: {
         couponId: () => props.couponId,
         state,
     });
-    const proposals = createMemo(() => participants().map(picks.proposalOf));
-    const yours = createMemo(() => proposals().find(({ id }) => id === myId()));
-    const others = createMemo(() => proposals().filter(({ id }) => id !== myId()));
+    /** In the order they joined. */
+    const everyone = createMemo((): ShownParticipant[] => {
+        const chips = chipsOf(participants(), myId());
+        return participants().map((participant, index) => ({
+            ...picks.proposalOf(participant),
+            chip: chips[index],
+        }));
+    });
+    const yours = createMemo(() => everyone().find(({ id }) => id === myId()));
+    const others = createMemo(() => everyone().filter(({ id }) => id !== myId()));
 
     // While a phone was locked its connection may have died, or be waiting to be tried again.
     onSettled(() => {
@@ -225,7 +233,7 @@ export function CouponContent(props: {
             </div>
             <Show when={askingName()}>
                 <JoinDialog
-                    participants={participants()}
+                    participants={everyone()}
                     locked={locked()}
                     onChoose={becomeParticipant}
                     onJoin={join}
