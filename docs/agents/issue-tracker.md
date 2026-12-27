@@ -16,14 +16,7 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 ### In cloud sessions
 
-Claude Code cloud sessions (`CLAUDE_CODE_REMOTE=true`) block GitHub's GraphQL API, which `gh issue` and `gh pr` depend on. Use the REST API through `gh api` instead. `gh` fills in `{owner}/{repo}` itself:
-
-- **Create an issue**: `gh api repos/{owner}/{repo}/issues -f title="..." -f body="..."`
-- **Read an issue**: `gh api repos/{owner}/{repo}/issues/<number>`, and `gh api 'repos/{owner}/{repo}/issues/<number>/comments?per_page=100'` for its comments.
-- **List issues**: `gh api 'repos/{owner}/{repo}/issues?state=open&per_page=100' --jq '.[] | select(.pull_request | not) | {number, title, labels: [.labels[].name]}'`, with `&labels=...` to filter. Without the `select`, pull requests are included.
-- **Comment on an issue**: `gh api repos/{owner}/{repo}/issues/<number>/comments -f body="..."`
-- **Apply / remove labels**: `gh api repos/{owner}/{repo}/issues/<number>/labels -f 'labels[]=...'` / `gh api -X DELETE repos/{owner}/{repo}/issues/<number>/labels/<label>`
-- **Close**: `gh api -X PATCH repos/{owner}/{repo}/issues/<number> -f state=closed`
+`gh issue` and `gh pr` fail in Claude Code cloud sessions, which block GraphQL. Translate every such command in this file to REST with `gh api repos/{owner}/{repo}/...`, where `gh` fills in the placeholders. REST also lists pull requests as issues: filter them out with `select(.pull_request | not)`.
 
 ## Pull requests as a triage surface
 

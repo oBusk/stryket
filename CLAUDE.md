@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues and specs live in GitHub Issues on `oBusk/stryket`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs live in GitHub Issues on `oBusk/stryket`. Read `docs/agents/issue-tracker.md` before running `gh`: cloud sessions need different commands.
 
 ### Triage labels
 
@@ -22,9 +22,4 @@ When starting work on a ticket, once you've read its title and before the first 
 
 ### Running the app
 
-`pnpm dev` gets the current round from Svenska Spel, which only has an open round part of the week. To test the state that the live API doesn't have right now, or when it can't be reached:
-
-- `pnpm dev:round`: a saved round that is always open.
-- `pnpm dev:no-round`: no round is open.
-
-To see which state is live, run `curl https://api.www.svenskaspel.se/draw/1/stryktipset/draws`. `draws` is empty when no round is open.
+Svenska Spel only has an open round part of the week, and `pnpm dev` shows whichever state is live. To work on a specific state, run `pnpm dev:round` or `pnpm dev:no-round`.
