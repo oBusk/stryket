@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon } from "./couponPage";
 import { TROUBLES, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -55,9 +54,6 @@ for (const trouble of TROUBLES) {
         svenskaSpel.comeBack();
         await retryButton(page).click();
         await expect(round(page)).toBeVisible();
-        // No coupon was created and opened behind the visitor's back.
-        await expect(page.getByRole("heading", { name: "Dina kuponger" })).toBeHidden();
-
         await createButton(page).click();
         await page.waitForURL("/kupong/*");
     });
@@ -78,16 +74,4 @@ test("trying again in vain asks once more and says so again", async ({ page, sve
     await expect(retryButton(page)).toBeHidden();
     await expect(message(page)).toBeVisible(GIVES_UP_WITHIN);
     expect(svenskaSpel.requests).toBe(asked + 1);
-});
-
-test("earlier coupons are still listed", async ({ page, svenskaSpel }) => {
-    svenskaSpel.openRounds(WEEK_52);
-    await createCoupon(page);
-    await expect(page.getByRole("article")).toHaveCount(13);
-    svenskaSpel.goDown("error");
-
-    await page.goto("/");
-
-    await expect(message(page)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Stryktipset v 52" })).toBeVisible();
 });

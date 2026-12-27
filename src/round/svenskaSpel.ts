@@ -118,15 +118,8 @@ export function parseCurrentRound(game: Game, { draws }: DrawsResponse, now: Dat
         .filter((d) => d.drawState === "Open" && !hasClosed(d.regCloseTime, now))
         .sort((a, b) => Date.parse(a.regCloseTime) - Date.parse(b.regCloseTime));
     if (!draw) {
-        const unreadable = draws.find(
-            (d) =>
-                !d.drawState ||
-                (d.drawState === "Open" && Number.isNaN(Date.parse(d.regCloseTime))),
-        );
-        if (unreadable)
-            throw new Error(
-                `Svenska Spel sent round ${unreadable.drawNumber} without a state or deadline`,
-            );
+        if (draws.some(isUnreadable))
+            throw new Error("Svenska Spel sent a round without a state or deadline");
         return null;
     }
     return {
@@ -137,6 +130,11 @@ export function parseCurrentRound(game: Game, { draws }: DrawsResponse, now: Dat
         rowPrice: parseDecimal(draw.rowPrice),
         matches: draw.drawEvents.map(parseMatch),
     };
+}
+
+/** Whether it can't be told if the round is open. */
+function isUnreadable({ drawState, regCloseTime }: Draw): boolean {
+    return !drawState || (drawState === "Open" && Number.isNaN(Date.parse(regCloseTime)));
 }
 
 function parseMatch({ eventNumber, match }: DrawEvent): Match {
