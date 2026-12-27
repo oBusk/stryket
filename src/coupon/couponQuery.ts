@@ -69,6 +69,28 @@ export async function joinCoupon(id: string, name: string): Promise<Joined | nul
 }
 
 /**
+ * Gives a participant another name and returns them with it, or "taken" if someone else on the
+ * coupon has it, or null if it was refused because the coupon is locked.
+ */
+export async function renameParticipant(
+    id: string,
+    participantId: string,
+    name: string,
+): Promise<Joined | "taken" | null> {
+    "use server";
+    return changed(await exports.Coupon.getByName(id).rename(participantId, name));
+}
+
+/**
+ * Removes a participant, and returns a version of the coupon's state without them, or null if it
+ * was refused because the coupon is locked.
+ */
+export async function removeParticipant(id: string, participantId: string): Promise<number | null> {
+    "use server";
+    return changed(await exports.Coupon.getByName(id).remove(participantId));
+}
+
+/**
  * Saves a participant's pick for a match, and returns a version of the coupon's state that
  * includes it, or null if it was refused because the coupon is locked.
  */

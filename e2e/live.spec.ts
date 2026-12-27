@@ -8,6 +8,8 @@ import {
     join,
     NEWCASTLE,
     participants,
+    removeParticipant,
+    renameParticipant,
     signButton,
 } from "./couponPage";
 import { expect } from "./fixtures";
@@ -263,6 +265,21 @@ test("joins and picks while the connection is lost", async ({ page, friend }) =>
     await expectVotes(page, NEWCASTLE, "Bo", "1");
     await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
     await expectSigns(page, NEWCASTLE, "X");
+});
+
+test("renames and removes while the connection is lost", async ({ page, friend }) => {
+    const connection = await controlConnection(page);
+    await connection.lose();
+
+    await renameParticipant(page, "Åsa", "Åse");
+    await expect(page.getByText("Du är Åse", { exact: true })).toBeVisible();
+    await removeParticipant(page, "Bo");
+    await expect(participants(page)).toHaveText([/^Åse \(du\)/]);
+    await expect(participants(friend)).toHaveText([/^Åse/]);
+
+    connection.restore();
+    await expect(notConnected(page)).toHaveCount(0);
+    await expect(participants(page)).toHaveText([/^Åse \(du\)/]);
 });
 
 test("switching name while the connection is lost keeps what the others did here", async ({

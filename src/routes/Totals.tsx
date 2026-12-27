@@ -41,6 +41,9 @@ export function ParticipantList(props: {
     /** In the order they joined. */
     others: ShownProposal[];
     round: Round;
+    /** Whether the coupon is locked, so that nobody can be changed. */
+    locked: boolean;
+    onEdit: (participantId: string) => void;
 }) {
     const headingId = createUniqueId();
     /** You first, as on the buttons. */
@@ -55,12 +58,30 @@ export function ParticipantList(props: {
                 <ul class="mt-2 grid gap-2">
                     <For each={everyone()} keyed={({ id }) => id}>
                         {(proposal) => (
-                            <li>
-                                <p class="font-semibold wrap-anywhere">
-                                    {proposal().name}
-                                    {proposal().id === props.yours?.id && " (du)"}
-                                </p>{" "}
-                                <TotalsText proposal={proposal()} round={props.round} />
+                            <li class="flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="font-semibold wrap-anywhere">
+                                        {proposal().name}
+                                        {proposal().id === props.yours?.id && " (du)"}
+                                    </p>{" "}
+                                    <TotalsText proposal={proposal()} round={props.round} />
+                                </div>
+                                <Show when={!props.locked}>
+                                    <button
+                                        type="button"
+                                        aria-label={`Ändra ${proposal().name}`}
+                                        onClick={() => props.onEdit(proposal().id)}
+                                        class="shrink-0 rounded-lg bg-button p-3"
+                                    >
+                                        <svg
+                                            aria-hidden="true"
+                                            viewBox="0 0 24 24"
+                                            class="size-5 fill-none stroke-current stroke-2"
+                                        >
+                                            <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
+                                        </svg>
+                                    </button>
+                                </Show>
                             </li>
                         )}
                     </For>

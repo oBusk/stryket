@@ -32,6 +32,26 @@ export async function join(page: Page, name: string): Promise<void> {
 export const participants = (page: Page) =>
     page.getByRole("region", { name: "Deltagare" }).getByRole("listitem");
 
+/** Opens the dialog for changing a participant, from the list of participants. */
+export async function editParticipant(page: Page, name: string) {
+    await page.getByRole("button", { name: `Ändra ${name}`, exact: true }).click();
+    return page.getByRole("dialog");
+}
+
+export async function renameParticipant(page: Page, name: string, newName: string) {
+    const dialog = await editParticipant(page, name);
+    await dialog.getByRole("textbox", { name: "Namn" }).fill(newName);
+    await dialog.getByRole("button", { name: "Spara" }).click();
+    return dialog;
+}
+
+export async function removeParticipant(page: Page, name: string) {
+    const dialog = await editParticipant(page, name);
+    await dialog.getByRole("button", { name: `Ta bort ${name}` }).click();
+    await dialog.getByRole("button", { name: "Ta bort", exact: true }).click();
+    return dialog;
+}
+
 /** The button for one sign of a match. */
 export function signButton(page: Page, match: string, sign: "1" | "X" | "2") {
     return signsOf(page, match).getByRole("button", { name: new RegExp(`^${sign}\\b`) });
