@@ -5,8 +5,11 @@ Compare Stryktipset proposals on a shared coupon, at [stryket.obusk.se](https://
 ## Development
 
 - `pnpm dev` starts the app with the current round from Svenska Spel
-- `pnpm dev:snapshot` starts it with a saved round that never closes, for when no round is open
-  or Svenska Spel can't be reached
+- `pnpm dev:round` starts it with a saved round that is always open
+- `pnpm dev:no-round` starts it as it is between rounds, when none is open
+
+Svenska Spel's API only has one of these answers at a time. The last two are for testing the
+other one, or for when the API can't be reached. They use the browser tests' fake Svenska Spel.
 
 ## Deployment
 

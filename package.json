@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "dev:snapshot": "node e2e/devSnapshot.ts",
+        "dev:round": "USE_FAKE_DATA=round vite",
+        "dev:no-round": "USE_FAKE_DATA=no-round vite",
         "build": "vite build",
         "deploy": "vite build && wrangler deploy",
         "preview": "vite build && wrangler preview",

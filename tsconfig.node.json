@@ -12,8 +12,6 @@
         "moduleResolution": "bundler",
         "resolveJsonModule": true,
         "verbatimModuleSyntax": true,
-        // Node runs e2e/devSnapshot.ts itself, and needs the extension.
-        "allowImportingTsExtensions": true,
         "noEmit": true,
 
         // Type Checking & Safety

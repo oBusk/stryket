@@ -22,4 +22,9 @@ When starting work on a ticket, once you've read its title and before the first 
 
 ### Running the app
 
-`pnpm dev` reads the current round from Svenska Spel. When no round is open, or a cloud environment doesn't allow `api.www.svenskaspel.se`, use `pnpm dev:snapshot`, which has a saved round that is always open. To see the live answers, `curl https://api.www.svenskaspel.se/draw/1/stryktipset/draws`, or `.../draws/<number>` for one round.
+`pnpm dev` gets the current round from Svenska Spel, which only has an open round part of the week. To test the state that the live API doesn't have right now, or when it can't be reached:
+
+- `pnpm dev:round`: a saved round that is always open.
+- `pnpm dev:no-round`: no round is open.
+
+To see which state is live, run `curl https://api.www.svenskaspel.se/draw/1/stryktipset/draws`. `draws` is empty when no round is open.

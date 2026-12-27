@@ -3,10 +3,9 @@ import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
-/** Where to read rounds from in dev, if not from Svenska Spel. Set by e2e/devSnapshot.ts. */
-const devSvenskaSpelUrl = process.env.DEV_SVENSKA_SPEL_URL;
+import { FakeSvenskaSpel, WEEK_52 } from "./e2e/fakeSvenskaSpel";
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(async ({ command }) => ({
     plugins: [
         solid({ start: true, ssr: true, serverFunctions: true }),
         tailwindcss(),
@@ -15,9 +14,21 @@ export default defineConfig(({ command }) => ({
             viteEnvironment: { name: "ssr" },
             // Never in a build, which could be deployed.
             config:
-                command === "serve" && devSvenskaSpelUrl
-                    ? { vars: { SVENSKA_SPEL_URL: devSvenskaSpelUrl } }
+                command === "serve" && process.env.USE_FAKE_DATA
+                    ? { vars: { SVENSKA_SPEL_URL: await startFake(process.env.USE_FAKE_DATA) } }
                     : undefined,
         }),
     ],
 }));
+
+/**
+ * Starts the browser tests' stand-in for Svenska Spel and returns its address. It answers with a
+ * saved round that is always open, or that no round is open.
+ */
+function startFake(data: string): Promise<string> {
+    if (data !== "round" && data !== "no-round")
+        throw new Error(`USE_FAKE_DATA must be "round" or "no-round", not "${data}"`);
+    const svenskaSpel = new FakeSvenskaSpel();
+    if (data === "round") svenskaSpel.openRounds(WEEK_52);
+    return svenskaSpel.listen();
+}
