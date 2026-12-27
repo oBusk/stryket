@@ -111,12 +111,17 @@ function secondsUntil(time: string): number {
 /**
  * The round open for betting at `now`, the one that closes first if there are several, or
  * null. The deadline decides together with Svenska Spel's own state, which may lag behind.
+ * Throws rather than say that none is open because of a round it can't read.
  */
 export function parseCurrentRound(game: Game, { draws }: DrawsResponse, now: Date): Round | null {
     const [draw] = draws
         .filter((d) => d.drawState === "Open" && !hasClosed(d.regCloseTime, now))
         .sort((a, b) => Date.parse(a.regCloseTime) - Date.parse(b.regCloseTime));
-    if (!draw) return null;
+    if (!draw) {
+        if (draws.some(isUnreadable))
+            throw new Error("Svenska Spel sent a round without a state or deadline");
+        return null;
+    }
     return {
         game,
         number: draw.drawNumber,
@@ -125,6 +130,11 @@ export function parseCurrentRound(game: Game, { draws }: DrawsResponse, now: Dat
         rowPrice: parseDecimal(draw.rowPrice),
         matches: draw.drawEvents.map(parseMatch),
     };
+}
+
+/** Whether it can't be told if the round is open. */
+function isUnreadable({ drawState, regCloseTime }: Draw): boolean {
+    return !drawState || (drawState === "Open" && Number.isNaN(Date.parse(regCloseTime)));
 }
 
 function parseMatch({ eventNumber, match }: DrawEvent): Match {

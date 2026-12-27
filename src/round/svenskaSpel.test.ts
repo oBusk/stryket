@@ -50,12 +50,21 @@ test("has no current round when the only one is finalized", () => {
     ).toBeNull();
 });
 
-test("leaves out a round whose deadline can't be read", () => {
+test("leaves out a round whose deadline can't be read when another is open", () => {
     const [draw] = response.draws;
     const unreadable = { ...draw, drawNumber: 4986, regCloseTime: "" };
 
     expect(parseCurrentRound("stryktipset", { draws: [unreadable, draw] }, NOW)?.number).toBe(4985);
-    expect(parseCurrentRound("stryktipset", { draws: [unreadable] }, NOW)).toBeNull();
+});
+
+test("doesn't take rounds it can't read for no open round", () => {
+    const [draw] = response.draws;
+    const { drawState: _, ...stateless } = draw;
+    const read = (...draws: object[]) =>
+        parseCurrentRound("stryktipset", { draws: draws as (typeof draw)[] }, NOW);
+
+    expect(() => read({ ...draw, regCloseTime: "" })).toThrow();
+    expect(() => read(stateless)).toThrow();
 });
 
 test("leaves out a round from its deadline on, even if it is still marked as open", () => {

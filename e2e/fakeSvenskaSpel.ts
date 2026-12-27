@@ -39,6 +39,10 @@ function drawEventsOf({ published = true, odds, svenskaFolket }: FakeRound): obj
     ];
 }
 
+/** The ways in which Svenska Spel can't be reached. */
+export const TROUBLES = ["no answer", "error", "silence", "unreadable answer"] as const;
+export type Trouble = (typeof TROUBLES)[number];
+
 const DRAWS_URL = /^\/draw\/1\/stryktipset\/draws(?:\/(\d+))?$/;
 
 /**
@@ -51,11 +55,19 @@ export class FakeSvenskaSpel {
     #draws: object[] = [];
     /** Every round there has been, by number. Like the real API, it answers about closed ones. */
     #known = new Map<string, object>();
-    #trouble: "error" | "silence" | null = null;
+    #trouble: Trouble | null = null;
     #server = createServer((request, answer) => {
         const [url, number] = DRAWS_URL.exec(request.url ?? "") ?? [];
         if (url && !number) this.requests++;
         if (this.#trouble === "silence") return;
+        if (this.#trouble === "no answer") {
+            request.socket.destroy();
+            return;
+        }
+        if (this.#trouble === "unreadable answer") {
+            answer.writeHead(200, { "Content-Type": "text/html" }).end("<h1>Vi är strax åter</h1>");
+            return;
+        }
         if (this.#trouble === "error") {
             answer.writeHead(503).end();
             return;
@@ -91,8 +103,11 @@ export class FakeSvenskaSpel {
             this.#known.set(String(number), this.#draws[index]);
     }
 
-    /** From now on answers with an error, or never answers at all. */
-    goDown(trouble: "error" | "silence"): void {
+    /**
+     * From now on hangs up, answers with an error, keeps everyone waiting, or answers with
+     * something other than rounds.
+     */
+    goDown(trouble: Trouble): void {
         this.#trouble = trouble;
     }
 
