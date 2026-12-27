@@ -5,6 +5,9 @@ import { defineConfig } from "vite";
 
 import { FakeSvenskaSpel, WEEK_52 } from "./e2e/fakeSvenskaSpel.ts";
 
+/** Set by `pnpm dev:round` and `pnpm dev:no-round`. */
+const fakeState = process.env.FAKE_SVENSKA_SPEL;
+
 export default defineConfig(async ({ command }) => ({
     plugins: [
         solid({ start: true, ssr: true, serverFunctions: true }),
@@ -14,8 +17,8 @@ export default defineConfig(async ({ command }) => ({
             viteEnvironment: { name: "ssr" },
             // Never in a build, which could be deployed.
             config:
-                command === "serve" && process.env.USE_FAKE_DATA
-                    ? { vars: { SVENSKA_SPEL_URL: await startFake(process.env.USE_FAKE_DATA) } }
+                command === "serve" && fakeState
+                    ? { vars: { SVENSKA_SPEL_URL: await startFakeSvenskaSpel(fakeState) } }
                     : undefined,
         }),
     ],
@@ -25,10 +28,10 @@ export default defineConfig(async ({ command }) => ({
  * Starts the browser tests' stand-in for Svenska Spel and returns its address. It answers with a
  * saved round that is always open, or that no round is open.
  */
-function startFake(data: string): Promise<string> {
-    if (data !== "round" && data !== "no-round")
-        throw new Error(`USE_FAKE_DATA must be "round" or "no-round", not "${data}"`);
+function startFakeSvenskaSpel(state: string): Promise<string> {
+    if (state !== "round" && state !== "no-round")
+        throw new Error(`FAKE_SVENSKA_SPEL must be "round" or "no-round", not "${state}"`);
     const svenskaSpel = new FakeSvenskaSpel();
-    if (data === "round") svenskaSpel.openRounds(WEEK_52);
+    if (state === "round") svenskaSpel.openRounds(WEEK_52);
     return svenskaSpel.listen();
 }

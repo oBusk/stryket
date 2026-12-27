@@ -16,7 +16,7 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 ### In cloud sessions
 
-`gh issue` and `gh pr` fail in Claude Code cloud sessions, which block GraphQL. Translate every such command in this file to REST with `gh api repos/{owner}/{repo}/...`, where `gh` fills in the placeholders. REST also lists pull requests as issues: filter them out with `select(.pull_request | not)`.
+`gh issue` and most `gh pr` commands fail in Claude Code cloud sessions, which block GraphQL. `gh pr diff` works. Translate the others in this file to REST with `gh api repos/{owner}/{repo}/...`, where `gh` fills in the placeholders. REST also lists pull requests as issues: filter them out with `select(.pull_request | not)`.
 
 ## Pull requests as a triage surface
 
