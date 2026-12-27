@@ -6,7 +6,7 @@ import { exports } from "cloudflare:workers";
 import { fetchLatestOdds, fetchOpenRound } from "../round/openRound";
 import type { Round, RoundOdds } from "../round/round";
 import { connectToCoupon } from "./liveCoupon";
-import type { CouponSummary, Joined, Pick } from "./proposal";
+import type { CouponSummary, Pick, SavedParticipant } from "./proposal";
 
 /** The coupon's own copy of its round, or null if there is no such coupon. */
 export const couponRoundQuery = query(async (id: string): Promise<Round | null> => {
@@ -63,7 +63,7 @@ export async function createCoupon(roundNumber: number): Promise<string | null> 
  * Joins with a new name, or as the participant who already has it. Returns null if the name is
  * new and the coupon is locked.
  */
-export async function joinCoupon(id: string, name: string): Promise<Joined | null> {
+export async function joinCoupon(id: string, name: string): Promise<SavedParticipant | null> {
     "use server";
     return changed(await exports.Coupon.getByName(id).join(name));
 }
@@ -76,7 +76,7 @@ export async function renameParticipant(
     id: string,
     participantId: string,
     name: string,
-): Promise<Joined | "taken" | null> {
+): Promise<SavedParticipant | "taken" | null> {
     "use server";
     return changed(await exports.Coupon.getByName(id).rename(participantId, name));
 }

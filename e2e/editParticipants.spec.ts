@@ -1,7 +1,5 @@
 import {
     editParticipant,
-    removeParticipant,
-    renameParticipant,
     expectSaved,
     expectSigns,
     expectVotes,
@@ -9,6 +7,8 @@ import {
     NEWCASTLE,
     onSave,
     participants,
+    removeParticipant,
+    renameParticipant,
     signButton,
 } from "./couponPage";
 import { expect } from "./fixtures";
@@ -155,4 +155,19 @@ test("a long name can be edited on a phone without scrolling sideways", async ({
     expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
         true,
     );
+});
+
+test("saving without having typed keeps the name someone else just gave", async ({
+    page,
+    friend,
+}) => {
+    const dialog = await editParticipant(page, "Bo");
+    await renameParticipant(friend, "Bo", "Bosse");
+    await expect(dialog.getByRole("heading", { name: "Ändra Bosse" })).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Spara" }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(participants(page)).toHaveText([/^Åsa/, /^Bosse /]);
+    await expect(participants(friend)).toHaveText([/^Bosse /, /^Åsa/]);
 });

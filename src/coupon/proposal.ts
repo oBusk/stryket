@@ -33,8 +33,8 @@ export interface CouponState {
     locked: boolean;
 }
 
-/** What joining gives: you, and a version of the coupon's state that includes you. */
-export interface Joined {
+/** A participant as stored, and a version of the coupon's state that includes them. */
+export interface SavedParticipant {
     participant: Participant;
     version: number;
 }

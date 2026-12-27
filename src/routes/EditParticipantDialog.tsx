@@ -1,12 +1,13 @@
-import { createSignal, Match, onSettled, Show, Switch, untrack } from "solid-js";
+import { createSignal, Match, onSettled, Switch, untrack } from "solid-js";
 
 import { Dialog } from "./Dialog";
+import { Problem } from "./Problem";
 
 export type RenameResult = "renamed" | "taken" | "locked";
 export type RemoveResult = "removed" | "locked";
 
 /** Changes a participant's name, or removes them once that has been confirmed. */
-export function EditDialog(props: {
+export function EditParticipantDialog(props: {
     /** What the participant is called now. */
     name: string;
     /** Whether the coupon is locked, so that nothing can be changed. */
@@ -83,6 +84,8 @@ function RenameForm(props: {
     async function rename(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
         event.preventDefault();
         const name = new FormData(event.currentTarget).get("name") as string;
+        // Or it would undo a change that someone else made in the meantime.
+        if (name === initialName) return props.onCancel();
         setSaving(true);
         setProblem("");
         try {
@@ -187,15 +190,5 @@ function ConfirmRemoval(props: {
                 </button>
             </div>
         </>
-    );
-}
-
-function Problem(props: { text: string }) {
-    return (
-        <Show when={props.text}>
-            <p role="alert" class="mt-2 font-semibold text-warning">
-                {props.text}
-            </p>
-        </Show>
     );
 }

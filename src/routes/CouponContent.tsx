@@ -15,12 +15,16 @@ import type { Participant } from "../coupon/proposal";
 import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";
-import { EditDialog, type RemoveResult, type RenameResult } from "./EditDialog";
+import {
+    EditParticipantDialog,
+    type RemoveResult,
+    type RenameResult,
+} from "./EditParticipantDialog";
 import { JoinDialog } from "./JoinDialog";
 import { ParticipantList, TotalsText } from "./Totals";
 
 /** What the server has answered to a change of who is on the coupon. */
-interface Change {
+interface ParticipantChange {
     participantId: string;
     /** The participant after the change, or null if they were removed. */
     participant: Participant | null;
@@ -37,8 +41,8 @@ export function CouponContent(props: {
 }) {
     const state = createMemo(() => couponStateQuery(props.couponId));
     const [myId, setMyId] = createSignal(() => rememberedParticipant(props.couponId));
-    /** Those made from this page, for this coupon only. */
-    const [changes, setChanges] = createSignal((): Change[] => {
+    /** Those made from this page, for this coupon only, in the order the coupon made them. */
+    const [changes, setChanges] = createSignal((): ParticipantChange[] => {
         void props.couponId;
         return [];
     });
@@ -142,8 +146,9 @@ export function CouponContent(props: {
         reconnect(props.couponId);
     }
 
-    function addChange(change: Change) {
-        setChanges((earlier) => [...earlier, change]);
+    function addChange(change: ParticipantChange) {
+        // The answers can come in another order than the changes were made.
+        setChanges((earlier) => [...earlier, change].sort((a, b) => a.version - b.version));
     }
 
     function becomeParticipant(id: string) {
@@ -235,7 +240,7 @@ export function CouponContent(props: {
             </Show>
             <Show when={editing()}>
                 {(participant) => (
-                    <EditDialog
+                    <EditParticipantDialog
                         name={participant().name}
                         locked={locked()}
                         onRename={(name) => rename(participant().id, name)}

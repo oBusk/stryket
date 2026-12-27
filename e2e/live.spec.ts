@@ -7,6 +7,7 @@ import {
     holdSaves,
     join,
     NEWCASTLE,
+    onSave,
     participants,
     removeParticipant,
     renameParticipant,
@@ -280,6 +281,32 @@ test("renames and removes while the connection is lost", async ({ page, friend }
     connection.restore();
     await expect(notConnected(page)).toHaveCount(0);
     await expect(participants(page)).toHaveText([/^Åse \(du\)/]);
+});
+
+test("a slow answer doesn't bring back someone who was removed since", async ({ page, friend }) => {
+    const connection = await controlConnection(page);
+    await connection.lose();
+    const { promise: released, resolve: release } = Promise.withResolvers<void>();
+    let answers = 0;
+    await onSave(page, async (route) => {
+        const isFirst = answers++ === 0;
+        const response = await route.fetch();
+        if (isFirst) await released;
+        await route.fulfill({ response });
+    });
+    const dialog = await renameParticipant(page, "Bo", "Bosse");
+    await expect(friend.getByText("Du är Bosse", { exact: true })).toBeVisible();
+    await dialog.getByRole("button", { name: "Avbryt" }).click();
+    await removeParticipant(page, "Bo");
+    await expect(participants(page)).toHaveText([/^Åsa/]);
+
+    const answered = page.waitForResponse("**/_server/**");
+    release();
+    await (await answered).finished();
+    // Shown only once the page has handled the answer before it.
+    await renameParticipant(page, "Åsa", "Åse");
+
+    await expect(participants(page)).toHaveText([/^Åse/]);
 });
 
 test("switching name while the connection is lost keeps what the others did here", async ({

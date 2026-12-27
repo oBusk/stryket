@@ -3,7 +3,7 @@ import { DurableObject } from "cloudflare:workers";
 import { hasClosed, type Round, roundName, SIGNS } from "../round/round";
 import { PING, PONG } from "./liveProtocol";
 import { sameName } from "./names";
-import type { CouponState, CouponSummary, Joined, Participant, Pick } from "./proposal";
+import type { CouponState, CouponSummary, Participant, Pick, SavedParticipant } from "./proposal";
 
 /** What is stored. Whether the coupon is locked follows from its round. */
 type StoredState = Omit<CouponState, "locked">;
@@ -58,7 +58,7 @@ export class Coupon extends DurableObject {
      * Finds the participant who has the name, or adds one. Returns null if the name is new and
      * the coupon is locked.
      */
-    join(name: string): Joined | null {
+    join(name: string): SavedParticipant | null {
         const { closesAt } = this.#existingRound();
         const trimmed = trimName(name);
         const state = this.#getState();
@@ -75,7 +75,7 @@ export class Coupon extends DurableObject {
      * Gives the participant another name, unless someone else on the coupon has it. They keep
      * their id and picks. Returns null if the coupon is locked without the change.
      */
-    rename(participantId: string, name: string): Joined | "taken" | null {
+    rename(participantId: string, name: string): SavedParticipant | "taken" | null {
         const { closesAt } = this.#existingRound();
         const trimmed = trimName(name);
         const state = this.#getState();
