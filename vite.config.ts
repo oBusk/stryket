@@ -3,7 +3,7 @@ import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
-import { FakeSvenskaSpel, WEEK_52 } from "./e2e/fakeSvenskaSpel";
+import { FakeSvenskaSpel, WEEK_52 } from "./e2e/fakeSvenskaSpel.ts";
 
 export default defineConfig(async ({ command }) => ({
     plugins: [
