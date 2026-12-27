@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
 import response from "../src/round/fixtures/stryktipset-4985.json" with { type: "json" };
+import betweenRounds from "../src/round/fixtures/stryktipset-between-rounds.json" with { type: "json" };
 
 const [draw] = response.draws;
 
@@ -40,7 +41,10 @@ function drawEventsOf({ published = true, odds, svenskaFolket }: FakeRound): obj
 
 const DRAWS_URL = /^\/draw\/1\/stryktipset\/draws(?:\/(\d+))?$/;
 
-/** Stands in for Svenska Spel's API. No round is open until a test says so. */
+/**
+ * Stands in for Svenska Spel's API. No round is open until a test says so, and until then it
+ * answers what the real API does between rounds.
+ */
 export class FakeSvenskaSpel {
     /** How many times the app has asked for the rounds that are open. */
     requests = 0;
@@ -56,7 +60,9 @@ export class FakeSvenskaSpel {
             answer.writeHead(503).end();
             return;
         }
-        const body = number ? { draw: this.#known.get(number) } : { draws: this.#draws };
+        const body = number
+            ? { draw: this.#known.get(number) }
+            : { ...betweenRounds, draws: this.#draws };
         if (!url || (number && !body.draw)) {
             answer.writeHead(404).end();
             return;

@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
 import response from "./fixtures/stryktipset-4985.json";
+import betweenRounds from "./fixtures/stryktipset-between-rounds.json";
 import { parseCurrentRound, parseOdds } from "./svenskaSpel";
 
 /** The day before the saved round closes. */
@@ -35,10 +36,15 @@ test("reads the round that closes first when several are open", () => {
     expect(parseCurrentRound("stryktipset", { draws: [draw, later] }, NOW)?.number).toBe(4985);
 });
 
-test("has no current round when nothing is open", () => {
+test("has no current round in a real response from between rounds", () => {
+    const night = new Date("2026-12-27T00:34:00+01:00");
+
+    expect(parseCurrentRound("stryktipset", betweenRounds, night)).toBeNull();
+});
+
+test("has no current round when the only one is finalized", () => {
     const [draw] = response.draws;
 
-    expect(parseCurrentRound("stryktipset", { draws: [] }, NOW)).toBeNull();
     expect(
         parseCurrentRound("stryktipset", { draws: [{ ...draw, drawState: "Finalized" }] }, NOW),
     ).toBeNull();
