@@ -184,7 +184,7 @@ export function CouponContent(props: {
                             <button
                                 type="button"
                                 onClick={() => setAskingName(true)}
-                                class="w-full rounded-lg bg-brand p-3 font-semibold text-on-brand"
+                                class="w-full button-main"
                             >
                                 Ange ditt namn
                             </button>
@@ -197,7 +197,7 @@ export function CouponContent(props: {
                             <button
                                 type="button"
                                 onClick={() => setAskingName(true)}
-                                class="rounded-lg bg-button px-4 py-2 font-semibold"
+                                class="button-plain py-1.5"
                             >
                                 Byt
                             </button>
@@ -224,7 +224,7 @@ export function CouponContent(props: {
             <div role="status" class="sticky bottom-0 z-10 -mx-4">
                 <Show when={couponStateQuery.status(props.couponId) === "reconnecting"}>
                     {/* Most connections are back before this appears. */}
-                    <p class="bg-warning px-4 py-2 font-semibold text-page transition-opacity delay-1000 duration-0 starting:opacity-0">
+                    <p class="bg-warning px-4 py-2 font-semibold text-on-warning transition-opacity delay-1000 duration-0 starting:opacity-0">
                         Ingen anslutning. Ansluter igen …
                     </p>
                 </Show>

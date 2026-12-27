@@ -52,13 +52,13 @@ export function JoinDialog(props: {
                                     type="button"
                                     disabled={joining()}
                                     onClick={() => props.onChoose(participant().id)}
-                                    class="flex w-full items-center justify-between gap-2 rounded-lg bg-button p-3 text-left font-semibold wrap-anywhere disabled:opacity-60"
+                                    class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm bg-box px-4 py-3 text-left font-semibold wrap-anywhere text-lead disabled:cursor-default disabled:opacity-60"
                                 >
                                     {participant().name}
                                     <svg
                                         aria-hidden="true"
                                         viewBox="0 0 24 24"
-                                        class="size-5 shrink-0 fill-none stroke-current stroke-2"
+                                        class="size-5 shrink-0 fill-none stroke-print stroke-2"
                                     >
                                         <path d="m9 5 7 7-7 7" />
                                     </svg>
@@ -73,11 +73,9 @@ export function JoinDialog(props: {
                 fallback={<NoNewNames onClose={() => dialog.close()} />}
             >
                 <Show when={props.participants.length > 0}>
-                    <p class="mt-4 flex items-center gap-3 text-sm before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-                        eller
-                    </p>
+                    <p class="mt-5">eller</p>
                 </Show>
-                <form onSubmit={join} class="mt-4">
+                <form onSubmit={join} class="mt-3">
                     <label class="block">
                         <span class="font-semibold">Nytt namn</span>
                         <input
@@ -86,23 +84,15 @@ export function JoinDialog(props: {
                             pattern=".*\S.*"
                             title="Skriv ditt namn"
                             autocomplete="off"
-                            class="mt-1 w-full rounded-lg border-2 border-line p-3"
+                            class="mt-1.5 text-field"
                         />
                     </label>
                     <Problem text={failed() ? "Det gick inte att gå med. Försök igen." : ""} />
-                    <div class="mt-3 grid grid-cols-2 gap-2">
-                        <button
-                            type="button"
-                            onClick={() => dialog.close()}
-                            class="rounded-lg bg-button p-3 font-semibold"
-                        >
+                    <div class="mt-4 grid grid-cols-2 gap-2">
+                        <button type="button" onClick={() => dialog.close()} class="button-plain">
                             Avbryt
                         </button>
-                        <button
-                            type="submit"
-                            disabled={joining()}
-                            class="rounded-lg bg-brand p-3 font-semibold text-on-brand disabled:opacity-60"
-                        >
+                        <button type="submit" disabled={joining()} class="button-main">
                             Gå med
                         </button>
                     </div>
@@ -118,11 +108,7 @@ function NoNewNames(props: { onClose: () => void }) {
             <p role="status" class="mt-4">
                 Kupongen är låst, så det går inte att lägga till nya namn.
             </p>
-            <button
-                type="button"
-                onClick={() => props.onClose()}
-                class="mt-3 w-full rounded-lg bg-button p-3 font-semibold"
-            >
+            <button type="button" onClick={() => props.onClose()} class="mt-4 w-full button-plain">
                 Avbryt
             </button>
         </>

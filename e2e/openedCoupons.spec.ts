@@ -34,14 +34,14 @@ test("lists coupons opened on this device, the last opened first", async ({ page
 
     await page.goto("/");
     await expect(heading(page)).toBeVisible();
-    await expect(coupons(page)).toHaveText(["Stryktipset v 52", "Stryktipset v 52 · Oscar, Anna"]);
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52", "Stryktipset v 52 Oscar, Anna"]);
 
     await coupons(page).nth(1).getByRole("link").click();
     await expect(page).toHaveURL(shared);
     await expect(page.getByText("Du är Anna")).toBeVisible();
 
     await page.goBack();
-    await expect(coupons(page)).toHaveText(["Stryktipset v 52 · Oscar, Anna", "Stryktipset v 52"]);
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Oscar, Anna", "Stryktipset v 52"]);
 });
 
 test("lists a coupon that someone else created once it has been opened", async ({
@@ -59,7 +59,7 @@ test("lists a coupon that someone else created once it has been opened", async (
     await friend.goto(link);
     await expect(friend.getByRole("article")).toHaveCount(13);
     await friend.goto("/");
-    await expect(coupons(friend)).toHaveText(["Stryktipset v 52 · Oscar"]);
+    await expect(coupons(friend)).toHaveText(["Stryktipset v 52 Oscar"]);
     await friend.close();
 });
 
@@ -71,7 +71,7 @@ test("opens a coupon as it is now, not as it was when it was listed", async ({
     const match = "Newcastle – Manchester City";
     const link = await couponWith(page, "Oscar");
     await page.goto("/");
-    await expect(coupons(page)).toHaveText(["Stryktipset v 52 · Oscar"]);
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Oscar"]);
 
     const phone = await browser.newPage({ baseURL });
     await phone.goto(link);
@@ -94,7 +94,7 @@ test("lists someone who joined since the coupon was listed", async ({ page }) =>
 
     await page.goBack();
 
-    await expect(coupons(page)).toHaveText(["Stryktipset v 52 · Oscar, Anna"]);
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Oscar, Anna"]);
 });
 
 for (const [situation, change, message] of [
@@ -116,7 +116,7 @@ for (const [situation, change, message] of [
 
         await page.goto("/");
 
-        await expect(coupons(page)).toHaveText([/^Stryktipset v \d+ · Oscar$/]);
+        await expect(coupons(page)).toHaveText([/^Stryktipset v \d+ Oscar$/]);
         await expect(page.getByText(message)).toBeVisible();
     });
 }
@@ -128,7 +128,7 @@ test("leaves out a coupon that can't be found", async ({ page }) => {
 
     await page.goto("/");
 
-    await expect(coupons(page)).toHaveText(["Stryktipset v 52 · Anna"]);
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Anna"]);
 });
 
 test("shows no empty list when its only coupon can't be found", async ({ page }) => {
@@ -148,10 +148,7 @@ test("still links to a coupon that couldn't be fetched", async ({ page }) => {
 
     await page.goto("/");
 
-    await expect(coupons(page)).toHaveText([
-        "Stryktipset v 52 · Anna",
-        "Kupongen kunde inte hämtas",
-    ]);
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Anna", "Kupongen kunde inte hämtas"]);
     await page.unrouteAll();
     await coupons(page).nth(1).getByRole("link").click();
     await expect(page).toHaveURL(unreachable);

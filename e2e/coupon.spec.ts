@@ -125,9 +125,9 @@ test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }
     const signs = signsOf(page, "Newcastle – Manchester City");
     await expect(signs).toHaveText(
         [
-            /^1\s*4,00\s*26 % av folket$/,
-            /^X\s*4,20\s*26 % av folket$/,
-            /^2\s*1,88\s*48 % av folket$/,
+            /^1\s*4,00\s*26 %\s*av folket$/,
+            /^X\s*4,20\s*26 %\s*av folket$/,
+            /^2\s*1,88\s*48 %\s*av folket$/,
         ],
         { useInnerText: true },
     );

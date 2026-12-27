@@ -36,9 +36,9 @@ test("each button shows who picked the sign, with you as Du", async ({
     await signButton(page, NEWCASTLE, "1").click();
 
     const home = signButton(page, NEWCASTLE, "1");
-    await expect(home).toHaveAccessibleName("1 4,00 Röster: Du, Bo, Bosse 26 % av folket");
+    await expect(home).toHaveAccessibleName("1 Röster: Du, Bo, Bosse 4,00 26 % av folket");
     await expect(signButton(page, NEWCASTLE, "X")).toHaveAccessibleName(
-        "X 4,20 Röster: Bo 26 % av folket",
+        "X Röster: Bo 4,20 26 % av folket",
     );
     await expect(signButton(page, NEWCASTLE, "2")).toHaveAccessibleName("2 1,88 48 % av folket");
 
@@ -47,9 +47,9 @@ test("each button shows who picked the sign, with you as Du", async ({
     await expect(you).toBeVisible();
     await expect(bo).toBeVisible();
     await expect(badge(home, "Bos")).toBeVisible();
-    const highlight = "rgb(255, 210, 31)";
-    await expect(you).toHaveCSS("background-color", highlight);
-    await expect(bo).not.toHaveCSS("background-color", highlight);
+    const pencil = "rgb(204, 24, 48)";
+    await expect(you).toHaveCSS("color", pencil);
+    await expect(bo).not.toHaveCSS("color", pencil);
     await third.close();
 });
 

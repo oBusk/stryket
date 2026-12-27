@@ -228,7 +228,7 @@ test("a locked coupon can still be shared, and found again on the start page", a
     await expect.poll(() => page.evaluate("shared")).toEqual([link]);
 
     await page.goto("/");
-    await page.getByRole("link", { name: /^Stryktipset v \d+ · Åsa$/ }).click();
+    await page.getByRole("link", { name: /^Stryktipset v \d+ Åsa$/ }).click();
     await expect(page).toHaveURL(link);
     await expectLocked(page);
     await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();

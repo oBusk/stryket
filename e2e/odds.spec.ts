@@ -26,8 +26,7 @@ const NEW_VALUES = {
 
 const expectValues = (page: Page, ...values: [string, string][]) =>
     expect(signsOf(page, NEWCASTLE)).toHaveText(
-        // Who has picked the sign can stand in between.
-        values.map(([odds, share]) => new RegExp(`${odds}\\s.*\\b${share} % av folket$`, "s")),
+        values.map(([odds, share]) => new RegExp(`${odds}\\s+${share} %\\s*av folket$`)),
         { useInnerText: true },
     );
 const expectFirstValues = (page: Page) =>

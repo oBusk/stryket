@@ -329,9 +329,9 @@ test("switching name while the connection is lost keeps what the others did here
     await dialog.getByRole("button", { name: "Bo" }).click();
 
     const everyone = [
-        "Bo (du) 0 rader · 0 kr · 0 av 13 matcher",
-        "Åsa 1 rad · 1 kr · 1 av 13 matcher",
-        "Cia 1 rad · 1 kr · 1 av 13 matcher",
+        "Bo (du) 0 rader 0 kr 0 av 13 matcher",
+        "Åsa 1 rad 1 kr 1 av 13 matcher",
+        "Cia 1 rad 1 kr 1 av 13 matcher",
     ];
     await expect(participants(page)).toHaveText(everyone);
     await expectVotes(page, NEWCASTLE, "Cia", "X");

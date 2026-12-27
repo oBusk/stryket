@@ -1,20 +1,91 @@
 @import "tailwindcss";
 
-/* Each colour has a light and a dark value, and follows the device's setting. */
+/* The page is a printed coupon, and the colours say who put something there:
+   - `sheet` and `print` are the tinted paper and its one ink.
+   - `box` is what you can tap or write in, left white like the boxes on a real coupon.
+   - `pencil` is what you have picked, and `lead` what the others have.
+   Each has a light and a dark value, and follows the device's setting. */
 :root {
     color-scheme: light dark;
 }
 
 @theme {
-    --color-page: light-dark(#fff, #0d1524);
-    --color-ink: light-dark(#14213d, #eef2fa);
-    /* Fills buttons, to tell them from text fields, which only have an outline. */
-    --color-button: light-dark(#dfe7f3, #26354f);
-    --color-line: light-dark(#d5dbe6, #2b3850);
-    --color-brand: light-dark(#0b4ea2, #7db4ff);
-    --color-on-brand: light-dark(#fff, #0d1524);
-    /* Marks what to find at a glance: your own votes, and where everyone agrees. */
-    --color-highlight: #ffd21f;
-    --color-on-highlight: #14213d;
-    --color-warning: light-dark(#b3261e, #ffb4ab);
+    --font-sans: "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
+
+    --color-sheet: light-dark(#ccddf6, #0f2550);
+    --color-box: light-dark(#fff, #1e3c77);
+    /* The same blue as the logo. */
+    --color-print: light-dark(#0b4ea2, #a9cbff);
+    --color-on-print: light-dark(#fff, #0f2550);
+    --color-pencil: light-dark(#cc1830, #ff8a85);
+    --color-lead: light-dark(#262b36, #f1f5fd);
+    --color-warning: light-dark(#a80f26, #ffb4ab);
+    --color-on-warning: light-dark(#fff, #0f2550);
+    --color-backdrop: light-dark(rgb(11 46 98 / 60%), rgb(3 9 22 / 70%));
+}
+
+/* Without the font after three seconds, the page keeps the one it has instead of moving. */
+@font-face {
+    font-family: "Familjen Grotesk";
+    font-weight: 400 700;
+    font-display: fallback;
+    src: url("@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2")
+        format("woff2");
+}
+
+/* For names with letters such as Ł. Only fetched when there is one. */
+@font-face {
+    font-family: "Familjen Grotesk";
+    font-weight: 400 700;
+    font-display: fallback;
+    src: url("@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-ext-wght-normal.woff2")
+        format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF;
+}
+
+@layer base {
+    :focus-visible {
+        outline: 3px solid var(--color-print);
+        outline-offset: 2px;
+    }
+}
+
+/* Actions are round and the coupon's boxes are square, to tell them apart. The borders are for
+   high contrast modes, which show them and leave out the backgrounds. */
+@utility button-main {
+    @apply cursor-pointer rounded-full border-2 border-transparent bg-print px-4.5 py-2.5 font-semibold text-on-print disabled:cursor-default disabled:opacity-60;
+}
+
+@utility button-plain {
+    @apply cursor-pointer rounded-full border-2 border-transparent bg-box px-4.5 py-2.5 font-semibold text-print disabled:cursor-default disabled:opacity-60;
+}
+
+@utility button-danger {
+    @apply cursor-pointer rounded-full border-2 border-transparent bg-warning px-4.5 py-2.5 font-semibold text-on-warning disabled:cursor-default disabled:opacity-60;
+}
+
+@utility text-field {
+    @apply w-full rounded-sm border-2 border-transparent bg-box px-3.5 py-2.5 text-lead;
+}
+
+/* The logo's pencil stroke, which is drawn from the lower left when it appears. What is printed
+   shows through it. */
+@utility pencil-stroke {
+    background: var(--color-pencil);
+    mask: url("./pencil.svg") center / contain no-repeat;
+    mix-blend-mode: multiply;
+    forced-color-adjust: none;
+    clip-path: inset(0);
+    transition: clip-path 200ms ease-out;
+
+    @starting-style {
+        clip-path: inset(100% 100% 0 0);
+    }
+    @media (prefers-color-scheme: dark) {
+        mix-blend-mode: screen;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
 }

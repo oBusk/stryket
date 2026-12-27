@@ -6,8 +6,8 @@ import type { Round } from "../round/round";
 const numberFormat = new Intl.NumberFormat("sv-SE");
 
 /**
- * What a proposal adds up to, like "48 rader · 48 kr · 11 av 13 matcher", and whether that
- * includes something the others can't see.
+ * What a proposal adds up to, like "48 rader 48 kr 11 av 13 matcher", and whether that includes
+ * something the others can't see.
  */
 export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
     const totals = createMemo(() => {
@@ -22,13 +22,19 @@ export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
         props.round.matches.some(({ number }) => props.proposal.statusOf(number) === "failed");
 
     return (
-        <p class="text-sm">
-            {`${numberFormat.format(totals().rows)} ${totals().rows === 1 ? "rad" : "rader"} · ` +
-                `${numberFormat.format(totals().cost)} kr · ` +
-                `${totals().picked} av ${props.round.matches.length} matcher`}
+        <p class="flex flex-wrap gap-x-4">
+            <span>
+                <b>{numberFormat.format(totals().rows)}</b> {totals().rows === 1 ? "rad" : "rader"}
+            </span>{" "}
+            <span>
+                <b>{numberFormat.format(totals().cost)}</b> kr
+            </span>{" "}
+            <span>
+                <b>{totals().picked}</b> av {props.round.matches.length} matcher
+            </span>
             <Show when={unsaved()}>
-                {" · "}
-                <strong>Inte sparat</strong>
+                {" "}
+                <strong class="text-warning">Inte sparat</strong>
             </Show>
         </p>
     );
@@ -51,16 +57,16 @@ export function ParticipantList(props: {
 
     return (
         <Show when={everyone().length > 0}>
-            <section aria-labelledby={headingId} class="py-4">
-                <h2 id={headingId} class="text-xl font-bold">
+            <section aria-labelledby={headingId} class="mt-10 pb-4">
+                <h2 id={headingId} class="text-2xl/7 font-bold">
                     Deltagare
                 </h2>
-                <ul class="mt-2 grid gap-2">
+                <ul class="mt-3 grid gap-4">
                     <For each={everyone()} keyed={({ id }) => id}>
                         {(proposal) => (
                             <li class="flex items-center justify-between gap-2">
                                 <div>
-                                    <p class="font-semibold wrap-anywhere">
+                                    <p class="font-semibold wrap-anywhere text-lead">
                                         {proposal().name}
                                         {proposal().id === props.yours?.id && " (du)"}
                                     </p>{" "}
@@ -71,7 +77,7 @@ export function ParticipantList(props: {
                                         type="button"
                                         aria-label={`Ändra ${proposal().name}`}
                                         onClick={() => props.onEdit(proposal().id)}
-                                        class="shrink-0 rounded-lg bg-button p-3"
+                                        class="shrink-0 button-plain p-2.5"
                                     >
                                         <svg
                                             aria-hidden="true"

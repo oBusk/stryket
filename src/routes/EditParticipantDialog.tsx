@@ -64,11 +64,7 @@ export function EditParticipantDialog(props: {
                     <p role="status" class="mt-3">
                         Kupongen är låst, så det går inte att ändra deltagare.
                     </p>
-                    <button
-                        type="button"
-                        onClick={close}
-                        class="mt-3 w-full rounded-lg bg-button p-3 font-semibold"
-                    >
+                    <button type="button" onClick={close} class="mt-4 w-full button-plain">
                         Stäng
                     </button>
                 </Match>
@@ -129,23 +125,15 @@ function RenameForm(props: {
                     autocomplete="off"
                     value={typed() ?? props.name}
                     onInput={(event) => setTyped(event.currentTarget.value)}
-                    class="mt-1 w-full rounded-lg border-2 border-line p-3"
+                    class="mt-1.5 text-field"
                 />
             </label>
             <Problem text={problem()} />
-            <div class="mt-3 grid grid-cols-2 gap-2">
-                <button
-                    type="button"
-                    onClick={() => props.onCancel()}
-                    class="rounded-lg bg-button p-3 font-semibold"
-                >
+            <div class="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => props.onCancel()} class="button-plain">
                     Avbryt
                 </button>
-                <button
-                    type="submit"
-                    disabled={saving()}
-                    class="rounded-lg bg-brand p-3 font-semibold text-on-brand disabled:opacity-60"
-                >
+                <button type="submit" disabled={saving()} class="button-main">
                     Spara
                 </button>
             </div>
@@ -153,7 +141,7 @@ function RenameForm(props: {
                 type="button"
                 disabled={saving()}
                 onClick={() => props.onRemove()}
-                class="mt-4 w-full rounded-lg p-3 font-semibold wrap-anywhere text-warning disabled:opacity-60"
+                class="mt-3 w-full cursor-pointer p-3 font-semibold wrap-anywhere text-warning underline underline-offset-4 disabled:cursor-default disabled:opacity-60"
             >
                 Ta bort {props.name}
             </button>
@@ -187,13 +175,13 @@ function ConfirmRemoval(props: {
         <>
             <p class="mt-3">Förslaget försvinner för alla, och det går inte att ångra.</p>
             <Problem text={problem()} />
-            <div class="mt-3 grid grid-cols-2 gap-2">
+            <div class="mt-4 grid grid-cols-2 gap-2">
                 <button
                     ref={(element) => (cancel = element)}
                     type="button"
                     disabled={props.removing}
                     onClick={() => props.onCancel()}
-                    class="rounded-lg bg-button p-3 font-semibold disabled:opacity-60"
+                    class="button-plain"
                 >
                     Avbryt
                 </button>
@@ -201,7 +189,7 @@ function ConfirmRemoval(props: {
                     type="button"
                     disabled={props.removing}
                     onClick={remove}
-                    class="rounded-lg bg-warning p-3 font-semibold text-page disabled:opacity-60"
+                    class="button-danger"
                 >
                     Ta bort
                 </button>
