@@ -1,6 +1,15 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, expectSaved, expectSigns, join, NEWCASTLE, signButton } from "./couponPage";
+import {
+    createCoupon,
+    editParticipant,
+    expectSaved,
+    expectSigns,
+    join,
+    NEWCASTLE,
+    participants,
+    signButton,
+} from "./couponPage";
 import type { FakeSvenskaSpel } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -235,3 +244,48 @@ test("asks for no name on a locked coupon that nobody joined", async ({ page, sv
     await expectLocked(page);
     await expect(page.getByRole("button", { name: "Ange ditt namn" })).toHaveCount(0);
 });
+
+const NO_EDITING = "Kupongen är låst, så det går inte att ändra deltagare.";
+
+test("participants can't be changed after the deadline", async ({ page, svenskaSpel }) => {
+    const closed = await createClosingCoupon(page, svenskaSpel);
+    await join(page, "Åsa");
+    const dialog = await editParticipant(page, "Åsa");
+
+    await closed();
+
+    await expect(dialog.getByText(NO_EDITING)).toBeVisible();
+    await expect(dialog.getByRole("textbox")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Stäng" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(participants(page)).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Ändra Åsa" })).toHaveCount(0);
+});
+
+for (const change of ["rename", "removal"]) {
+    test(`the server refuses a ${change} from a page whose clock is slow`, async ({
+        page,
+        svenskaSpel,
+    }) => {
+        await page.clock.install({ time: Date.now() - 60 * 60_000 });
+        const closed = await createClosingCoupon(page, svenskaSpel);
+        await join(page, "Åsa");
+        const dialog = await editParticipant(page, "Åsa");
+        await closed();
+
+        if (change === "rename") {
+            await dialog.getByRole("textbox", { name: "Namn" }).fill("Bo");
+            await dialog.getByRole("button", { name: "Spara" }).click();
+        } else {
+            await dialog.getByRole("button", { name: "Ta bort Åsa" }).click();
+            await dialog.getByRole("button", { name: "Ta bort", exact: true }).click();
+        }
+
+        await expect(dialog.getByText(NO_EDITING)).toBeVisible();
+        await dialog.getByRole("button", { name: "Stäng" }).click();
+        await expectLocked(page);
+        await page.reload();
+        await expectLocked(page);
+        await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
+    });
+}

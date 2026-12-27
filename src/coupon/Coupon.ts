@@ -3,7 +3,7 @@ import { DurableObject } from "cloudflare:workers";
 import { hasClosed, type Round, roundName, SIGNS } from "../round/round";
 import { PING, PONG } from "./liveProtocol";
 import { sameName } from "./names";
-import type { CouponState, CouponSummary, Joined, Pick } from "./proposal";
+import type { CouponState, CouponSummary, Participant, Pick, SavedParticipant } from "./proposal";
 
 /** What is stored. Whether the coupon is locked follows from its round. */
 type StoredState = Omit<CouponState, "locked">;
@@ -58,11 +58,9 @@ export class Coupon extends DurableObject {
      * Finds the participant who has the name, or adds one. Returns null if the name is new and
      * the coupon is locked.
      */
-    join(name: string): Joined | null {
+    join(name: string): SavedParticipant | null {
         const { closesAt } = this.#existingRound();
-        const trimmed = name.trim();
-        if (!trimmed) throw new Error("A participant needs a name");
-
+        const trimmed = trimName(name);
         const state = this.#getState();
         const existing = state.participants.find((p) => sameName(p.name, trimmed));
         if (existing) return { participant: existing, version: state.version };
@@ -74,6 +72,37 @@ export class Coupon extends DurableObject {
     }
 
     /**
+     * Gives the participant another name, unless someone else on the coupon has it. They keep
+     * their id and picks. Returns null if the coupon is locked without the change.
+     */
+    rename(participantId: string, name: string): SavedParticipant | "taken" | null {
+        const { closesAt } = this.#existingRound();
+        const trimmed = trimName(name);
+        const state = this.#getState();
+        const participant = findParticipant(state, participantId);
+        // Also when locked: an earlier answer may have been lost.
+        if (participant.name === trimmed) return { participant, version: state.version };
+        if (hasClosed(closesAt)) return null;
+        if (state.participants.some((p) => p !== participant && sameName(p.name, trimmed)))
+            return "taken";
+        participant.name = trimmed;
+        return { participant, version: this.#save(state) };
+    }
+
+    /**
+     * Removes the participant with their picks. Returns a version of the state without them,
+     * also if they were already gone, or null if the coupon is locked with them.
+     */
+    remove(participantId: string): number | null {
+        const { closesAt } = this.#existingRound();
+        const state = this.#getState();
+        const participants = state.participants.filter(({ id }) => id !== participantId);
+        if (participants.length === state.participants.length) return state.version;
+        if (hasClosed(closesAt)) return null;
+        return this.#save({ ...state, participants });
+    }
+
+    /**
      * Replaces the participant's pick for a match, or removes it if `pick` is empty. Returns
      * a version of the state that includes the pick, or null if the coupon is locked without it.
      */
@@ -82,8 +111,7 @@ export class Coupon extends DurableObject {
         if (!matches.some(({ number }) => number === match))
             throw new Error("There is no such match in the round");
         const state = this.#getState();
-        const participant = state.participants.find(({ id }) => id === participantId);
-        if (!participant) throw new Error("There is no such participant on the coupon");
+        const participant = findParticipant(state, participantId);
 
         // Leaves out anything that isn't a sign, and puts the rest in order.
         const signs = SIGNS.filter((sign) => pick.includes(sign));
@@ -119,6 +147,18 @@ export class Coupon extends DurableObject {
         if (!round) throw new Error("There is no such coupon");
         return round;
     }
+}
+
+function trimName(name: string): string {
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error("A participant needs a name");
+    return trimmed;
+}
+
+function findParticipant(state: StoredState, id: string): Participant {
+    const participant = state.participants.find((p) => p.id === id);
+    if (!participant) throw new Error("There is no such participant on the coupon");
+    return participant;
 }
 
 function send(socket: WebSocket, state: CouponState): void {

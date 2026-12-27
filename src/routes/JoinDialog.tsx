@@ -1,6 +1,8 @@
-import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 
 import type { Participant } from "../coupon/proposal";
+import { Dialog } from "./Dialog";
+import { Problem } from "./Problem";
 
 /** Asks who you are: someone already on the coupon, or someone new. */
 export function JoinDialog(props: {
@@ -12,13 +14,10 @@ export function JoinDialog(props: {
     onJoin: (name: string) => Promise<string | null>;
     onClose: () => void;
 }) {
-    const headingId = createUniqueId();
     const [joining, setJoining] = createSignal(false);
     const [failed, setFailed] = createSignal(false);
     const [refused, setRefused] = createSignal(false);
     let dialog!: HTMLDialogElement;
-
-    onSettled(() => dialog.showModal());
 
     async function join(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
         event.preventDefault();
@@ -38,15 +37,11 @@ export function JoinDialog(props: {
     }
 
     return (
-        <dialog
+        <Dialog
             ref={(element) => (dialog = element)}
-            aria-labelledby={headingId}
+            heading="Vem är du?"
             onClose={() => props.onClose()}
-            class="m-auto w-full max-w-90 rounded-lg bg-page p-4 text-ink backdrop:bg-black/50"
         >
-            <h2 id={headingId} class="text-xl font-bold">
-                Vem är du?
-            </h2>
             <Show when={props.participants.length > 0}>
                 <ul class="mt-3 grid gap-2">
                     {/* By id, or a live update would replace a button that is being tapped. */}
@@ -94,11 +89,7 @@ export function JoinDialog(props: {
                             class="mt-1 w-full rounded-lg border-2 border-line p-3"
                         />
                     </label>
-                    <Show when={failed()}>
-                        <p role="alert" class="mt-2 font-semibold text-warning">
-                            Det gick inte att gå med. Försök igen.
-                        </p>
-                    </Show>
+                    <Problem text={failed() ? "Det gick inte att gå med. Försök igen." : ""} />
                     <div class="mt-3 grid grid-cols-2 gap-2">
                         <button
                             type="button"
@@ -117,7 +108,7 @@ export function JoinDialog(props: {
                     </div>
                 </form>
             </Show>
-        </dialog>
+        </Dialog>
     );
 }
 
