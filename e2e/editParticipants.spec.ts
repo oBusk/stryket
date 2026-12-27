@@ -3,6 +3,7 @@ import {
     expectSaved,
     expectSigns,
     expectVotes,
+    holdSaves,
     join,
     NEWCASTLE,
     onSave,
@@ -164,10 +165,47 @@ test("saving without having typed keeps the name someone else just gave", async 
     const dialog = await editParticipant(page, "Bo");
     await renameParticipant(friend, "Bo", "Bosse");
     await expect(dialog.getByRole("heading", { name: "Ändra Bosse" })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Namn" })).toHaveValue("Bosse");
 
     await dialog.getByRole("button", { name: "Spara" }).click();
 
     await expect(dialog).toBeHidden();
     await expect(participants(page)).toHaveText([/^Åsa/, /^Bosse /]);
     await expect(participants(friend)).toHaveText([/^Bosse /, /^Åsa/]);
+});
+
+test("the dialog can't be cancelled while a removal is on its way", async ({ page, friend }) => {
+    const saves = await holdSaves(page);
+    const dialog = await removeParticipant(page, "Bo");
+    await expect.poll(saves.sent).toBe(1);
+
+    await expect(dialog.getByRole("button", { name: "Avbryt" })).toBeDisabled();
+    // Browsers can let a second press through, although the page stopped the first.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+
+    saves.release();
+    await expect(dialog).toBeHidden();
+    await expect(participants(friend)).toHaveText([/^Åsa/]);
+});
+
+test("a name can be changed back after a rename that was saved without the page knowing", async ({
+    page,
+    friend,
+}) => {
+    await onSave(page, async (route) => {
+        await route.fetch();
+        await route.abort();
+    });
+    const dialog = await renameParticipant(page, "Bo", "Bosse");
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await expect(friend.getByText("Du är Bosse", { exact: true })).toBeVisible();
+    await page.unroute("**/_server/**");
+
+    await dialog.getByRole("textbox", { name: "Namn" }).fill("Bo");
+    await dialog.getByRole("button", { name: "Spara" }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(friend.getByText("Du är Bo", { exact: true })).toBeVisible();
 });

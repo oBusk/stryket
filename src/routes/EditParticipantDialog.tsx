@@ -1,4 +1,4 @@
-import { createSignal, Match, onSettled, Switch, untrack } from "solid-js";
+import { createSignal, Match, onSettled, Switch } from "solid-js";
 
 import { Dialog } from "./Dialog";
 import { Problem } from "./Problem";
@@ -16,10 +16,20 @@ export function EditParticipantDialog(props: {
     onRemove: () => Promise<RemoveResult>;
     onClose: () => void;
 }) {
+    const [confirming, setConfirming] = createSignal(false);
     const [removing, setRemoving] = createSignal(false);
     /** The server's clock decides, and can be ahead of this device's. */
     const [refused, setRefused] = createSignal(false);
     let dialog!: HTMLDialogElement;
+
+    async function remove(): Promise<RemoveResult> {
+        setRemoving(true);
+        try {
+            return await props.onRemove();
+        } finally {
+            setRemoving(false);
+        }
+    }
 
     function done(result: RenameResult | RemoveResult) {
         if (result === "locked") setRefused(true);
@@ -34,7 +44,9 @@ export function EditParticipantDialog(props: {
     return (
         <Dialog
             ref={(element) => (dialog = element)}
-            heading={removing() ? `Ta bort ${props.name}?` : `Ändra ${props.name}`}
+            heading={confirming() ? `Ta bort ${props.name}?` : `Ändra ${props.name}`}
+            // Closing it would look like a way to stop the removal.
+            busy={removing()}
             onClose={() => props.onClose()}
         >
             <Switch
@@ -42,7 +54,7 @@ export function EditParticipantDialog(props: {
                     <RenameForm
                         name={props.name}
                         onRename={props.onRename}
-                        onRemove={() => setRemoving(true)}
+                        onRemove={() => setConfirming(true)}
                         onDone={done}
                         onCancel={close}
                     />
@@ -60,8 +72,13 @@ export function EditParticipantDialog(props: {
                         Stäng
                     </button>
                 </Match>
-                <Match when={removing()}>
-                    <ConfirmRemoval onRemove={props.onRemove} onDone={done} onCancel={close} />
+                <Match when={confirming()}>
+                    <ConfirmRemoval
+                        removing={removing()}
+                        onRemove={remove}
+                        onDone={done}
+                        onCancel={close}
+                    />
                 </Match>
             </Switch>
         </Dialog>
@@ -78,14 +95,14 @@ function RenameForm(props: {
 }) {
     const [saving, setSaving] = createSignal(false);
     const [problem, setProblem] = createSignal("");
-    // Only to start from: someone else's change must not replace what is being typed.
-    const initialName = untrack(() => props.name);
+    /** Null until something is typed. Until then the field follows the participant's name. */
+    const [typed, setTyped] = createSignal<string | null>(null);
 
     async function rename(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
         event.preventDefault();
         const name = new FormData(event.currentTarget).get("name") as string;
-        // Or it would undo a change that someone else made in the meantime.
-        if (name === initialName) return props.onCancel();
+        // This page may not know of someone else's change, which saving would then undo.
+        if (typed() === null) return props.onCancel();
         setSaving(true);
         setProblem("");
         try {
@@ -110,7 +127,8 @@ function RenameForm(props: {
                     pattern=".*\S.*"
                     title="Skriv ett namn"
                     autocomplete="off"
-                    value={initialName}
+                    value={typed() ?? props.name}
+                    onInput={(event) => setTyped(event.currentTarget.value)}
                     class="mt-1 w-full rounded-lg border-2 border-line p-3"
                 />
             </label>
@@ -144,11 +162,12 @@ function RenameForm(props: {
 }
 
 function ConfirmRemoval(props: {
+    /** Whether the removal is on its way, and can't be stopped. */
+    removing: boolean;
     onRemove: () => Promise<RemoveResult>;
     onDone: (result: RemoveResult) => void;
     onCancel: () => void;
 }) {
-    const [removing, setRemoving] = createSignal(false);
     const [problem, setProblem] = createSignal("");
     let cancel!: HTMLButtonElement;
 
@@ -156,14 +175,11 @@ function ConfirmRemoval(props: {
     onSettled(() => cancel.focus());
 
     async function remove() {
-        setRemoving(true);
         setProblem("");
         try {
             props.onDone(await props.onRemove());
         } catch {
             setProblem("Det gick inte att ta bort. Försök igen.");
-        } finally {
-            setRemoving(false);
         }
     }
 
@@ -175,14 +191,15 @@ function ConfirmRemoval(props: {
                 <button
                     ref={(element) => (cancel = element)}
                     type="button"
+                    disabled={props.removing}
                     onClick={() => props.onCancel()}
-                    class="rounded-lg bg-button p-3 font-semibold"
+                    class="rounded-lg bg-button p-3 font-semibold disabled:opacity-60"
                 >
                     Avbryt
                 </button>
                 <button
                     type="button"
-                    disabled={removing()}
+                    disabled={props.removing}
                     onClick={remove}
                     class="rounded-lg bg-warning p-3 font-semibold text-page disabled:opacity-60"
                 >
