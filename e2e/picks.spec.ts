@@ -163,13 +163,13 @@ test("shows a chosen sign by more than its colour", async ({ page }) => {
     await createCoupon(page);
     await join(page, "Åsa");
     const signs = signsOf(page, NEWCASTLE);
-    const you = signs.getByText("Du", { exact: true }).filter({ visible: true });
-    await expect(you).toHaveCount(0);
+    const strokes = signs.getByTestId("pencil-stroke");
+    await expect(strokes).toHaveCount(0);
 
     await signButton(page, NEWCASTLE, "X").click();
 
-    await expect(you).toHaveCount(1);
-    await expect(signs.nth(1)).toContainText("Röster: Du");
+    await expect(signs.nth(1).getByTestId("pencil-stroke")).toBeVisible();
+    await expect(strokes).toHaveCount(1);
     await expect(page.getByRole("list", { name: `1. ${NEWCASTLE}` })).toBeVisible();
 });
 

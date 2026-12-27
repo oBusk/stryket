@@ -167,10 +167,19 @@ function SignButton(props: {
             {/* What people have picked. A locked box is no longer white, as nobody can mark it. */}
             <span
                 class={[
-                    "relative flex w-full grow items-center gap-1 overflow-hidden rounded-sm pt-1 pr-1 pb-2 pl-1.5 transition-colors duration-100 forced-colors:border",
+                    "relative isolate flex w-full grow items-center gap-1 overflow-hidden rounded-sm pt-1 pr-1 pb-2 pl-1.5 transition-colors duration-100 forced-colors:border",
                     props.chosen ? "bg-print text-on-print" : "bg-box group-disabled:bg-box/50",
                 ]}
             >
+                <Show when={props.chosen}>
+                    {/* Behind the sign and the names, so that it can be large and still leave them
+                        readable. */}
+                    <span
+                        data-testid="pencil-stroke"
+                        aria-hidden="true"
+                        class="absolute top-0.5 bottom-1.5 left-5 -z-1 w-18 -translate-x-1/2 pencil-stroke"
+                    />
+                </Show>
                 <span class="grid h-9 w-7 shrink-0 place-items-center text-3xl/none font-bold">
                     {props.sign}
                 </span>
