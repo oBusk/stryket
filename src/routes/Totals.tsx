@@ -1,7 +1,9 @@
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 
+import { shortNames } from "../coupon/names";
 import { type ShownProposal, totalsOf } from "../coupon/proposal";
 import type { Round } from "../round/round";
+import { Chip } from "./Chip";
 
 const numberFormat = new Intl.NumberFormat("sv-SE");
 
@@ -55,6 +57,12 @@ export function ParticipantList(props: {
     /** You first, as on the buttons. */
     const everyone = () => (props.yours ? [props.yours, ...props.others] : props.others);
 
+    /** The same as on the matches. */
+    function labelOf({ id }: ShownProposal): string {
+        const short = shortNames(["Du", ...props.others.map(({ name }) => name)]);
+        return short[props.others.findIndex((other) => other.id === id) + 1];
+    }
+
     return (
         <Show when={everyone().length > 0}>
             <section aria-labelledby={headingId} class="mt-10 pb-4">
@@ -64,7 +72,18 @@ export function ParticipantList(props: {
                 <ul class="mt-3 grid gap-4">
                     <For each={everyone()} keyed={({ id }) => id}>
                         {(proposal) => (
-                            <li class="flex items-center justify-between gap-2">
+                            <li class="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-2">
+                                <span class="grid justify-items-start">
+                                    <Chip
+                                        decorative
+                                        label={labelOf(proposal())}
+                                        color={
+                                            proposal().id === props.yours?.id
+                                                ? undefined
+                                                : proposal().color
+                                        }
+                                    />
+                                </span>
                                 <div>
                                     <p class="font-semibold wrap-anywhere text-lead">
                                         {proposal().name}

@@ -3,6 +3,7 @@ import { createMemo, createUniqueId, For, Show } from "solid-js";
 import { shortNames } from "../coupon/names";
 import { isAgreed, type Pick, type ShownProposal } from "../coupon/proposal";
 import { type Match, type RoundOdds, type Sign, SIGNS } from "../round/round";
+import { Chip } from "./Chip";
 
 const oddsFormat = new Intl.NumberFormat("sv-SE", {
     minimumFractionDigits: 2,
@@ -16,7 +17,8 @@ const YOU = "Du";
 interface Vote {
     name: string;
     shortName: string;
-    isYou: boolean;
+    /** Missing for you. */
+    color?: number;
     pick: Pick;
 }
 
@@ -35,10 +37,10 @@ export function CouponMatches(props: {
     /** You first, and then the others in the order they joined. */
     function votesOn(match: number): Vote[] {
         const everyone = [
-            { name: YOU, isYou: true, pick: props.yours?.pickOf(match) ?? [] },
-            ...props.others.map(({ name, pickOf }) => ({
+            { name: YOU, pick: props.yours?.pickOf(match) ?? [] },
+            ...props.others.map(({ name, color, pickOf }) => ({
                 name,
-                isYou: false,
+                color,
                 pick: pickOf(match),
             })),
         ];
@@ -163,16 +165,14 @@ function SignButton(props: {
             class="group flex w-full cursor-pointer touch-manipulation flex-col text-left disabled:cursor-default"
         >
             {/* What people have picked. A locked box is no longer white, as nobody can mark it. */}
-            <span class="relative isolate flex w-full grow items-center gap-1.5 overflow-hidden rounded-sm bg-box pt-1 pr-1 pb-2 pl-1.5 group-disabled:bg-box/50 forced-colors:border">
-                <span class="relative grid h-9 w-8 shrink-0 place-items-center text-3xl/none font-bold">
+            <span
+                class={[
+                    "relative flex w-full grow items-center gap-1 overflow-hidden rounded-sm pt-1 pr-1 pb-2 pl-1.5 transition-colors duration-100 forced-colors:border",
+                    props.chosen ? "bg-print text-on-print" : "bg-box group-disabled:bg-box/50",
+                ]}
+            >
+                <span class="grid h-9 w-7 shrink-0 place-items-center text-3xl/none font-bold">
                     {props.sign}
-                    <Show when={props.chosen}>
-                        <span
-                            data-testid="pencil-stroke"
-                            aria-hidden="true"
-                            class="absolute -inset-1.5 pencil-stroke"
-                        />
-                    </Show>
                 </span>
                 <Show when={voters().length > 0}>
                     <span class="sr-only">
@@ -185,17 +185,20 @@ function SignButton(props: {
                     vote under it. On a phone, five people with short names need three lines. */}
                 <span
                     aria-hidden="true"
-                    class="pointer-events-none grid min-h-13.5 min-w-0 grow items-center *:col-start-1 *:row-start-1 sm:min-h-9"
+                    class="pointer-events-none grid min-h-16 min-w-0 grow items-center *:col-start-1 *:row-start-1 sm:min-h-9"
                 >
                     {/* Takes up the space that is needed if everyone picks this sign, so that the
                         matches stay in place when someone does. */}
-                    <VoteNames votes={props.votes} class="invisible" />
-                    <VoteNames votes={voters()} />
+                    <VoteChips votes={props.votes} class="invisible" />
+                    <VoteChips votes={voters()} />
                 </span>
                 <Show when={props.svenskaFolket !== undefined}>
                     <span
                         data-testid="svenska-folket-bar"
-                        class="absolute bottom-0 left-0 h-1 bg-print"
+                        class={[
+                            "absolute bottom-0 left-0 h-1",
+                            props.chosen ? "bg-on-print" : "bg-print",
+                        ]}
                         style={{ width: `${props.svenskaFolket}%` }}
                     />
                 </Show>
@@ -214,15 +217,11 @@ function SignButton(props: {
     );
 }
 
-function VoteNames(props: { votes: Vote[]; class?: string }) {
+function VoteChips(props: { votes: Vote[]; class?: string }) {
     return (
-        <span class={["flex flex-wrap gap-x-1.5 text-sm/4.5 font-semibold", props.class]}>
+        <span class={["flex flex-wrap gap-0.5", props.class]}>
             <For each={props.votes}>
-                {(vote) => (
-                    <span class={["wrap-anywhere", vote.isYou ? "text-pencil" : "text-lead"]}>
-                        {vote.shortName}
-                    </span>
-                )}
+                {(vote) => <Chip label={vote.shortName} color={vote.color} />}
             </For>
         </span>
     );

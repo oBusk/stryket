@@ -79,15 +79,9 @@ export function CouponContent(props: {
         couponId: () => props.couponId,
         state,
     });
-    const yours = createMemo(() => {
-        const participant = me();
-        return participant && picks.proposalOf(participant);
-    });
-    const others = createMemo(() =>
-        participants()
-            .filter(({ id }) => id !== myId())
-            .map(picks.proposalOf),
-    );
+    const proposals = createMemo(() => participants().map(picks.proposalOf));
+    const yours = createMemo(() => proposals().find(({ id }) => id === myId()));
+    const others = createMemo(() => proposals().filter(({ id }) => id !== myId()));
 
     // While a phone was locked its connection may have died, or be waiting to be tried again.
     onSettled(() => {

@@ -19,6 +19,8 @@ export interface ShownProposal {
     /** The participant's id. */
     id: string;
     name: string;
+    /** The place they joined in, from 0, which decides their colour. */
+    color: number;
     pickOf: (match: number) => Pick;
     statusOf: (match: number) => PickStatus;
 }

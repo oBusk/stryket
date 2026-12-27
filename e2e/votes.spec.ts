@@ -53,6 +53,27 @@ test("each button shows who picked the sign, with you as Du", async ({
     await third.close();
 });
 
+test("a participant has the same colour on every match and in the list", async ({
+    page,
+    friend,
+}) => {
+    await join(friend, "Cissi");
+    await signButton(friend, NEWCASTLE, "1").click();
+    await signButton(friend, HULL, "2").click();
+    await expectVotes(page, HULL, "Cissi", "2");
+    const third = "rgb(214, 194, 255)";
+    const inList = (label: string) =>
+        page.getByRole("region", { name: "Deltagare" }).locator(`[data-label="${label}"]`);
+
+    await expect(badge(signButton(page, NEWCASTLE, "1"), "Ci")).toHaveCSS(
+        "background-color",
+        third,
+    );
+    await expect(badge(signButton(page, HULL, "2"), "Ci")).toHaveCSS("background-color", third);
+    await expect(inList("Ci")).toHaveCSS("background-color", third);
+    await expect(inList("Bo")).not.toHaveCSS("background-color", third);
+});
+
 test("nobody else is shortened to Du", async ({ page, friend }) => {
     await join(friend, "Duncan");
     await signButton(friend, NEWCASTLE, "1").click();

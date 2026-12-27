@@ -62,11 +62,12 @@ export function createPicks(source: { couponId: () => string; state: () => Coupo
 
     return {
         /** What the screen shows of the participant's proposal. */
-        proposalOf(participant: Participant): ShownProposal {
+        proposalOf(participant: Participant, color: number): ShownProposal {
             const localPick = (match: number) => localPicks()[keyFor(participant.id, match)];
             return {
                 id: participant.id,
                 name: participant.name,
+                color,
                 pickOf: (match) => shownPick(localPick(match), participant, match),
                 statusOf: (match) => localPick(match)?.status ?? "saved",
             };

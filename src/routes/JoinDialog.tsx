@@ -1,6 +1,8 @@
 import { createSignal, For, Show } from "solid-js";
 
+import { shortNames } from "../coupon/names";
 import type { Participant } from "../coupon/proposal";
+import { Chip } from "./Chip";
 import { Dialog } from "./Dialog";
 import { Problem } from "./Problem";
 
@@ -18,6 +20,13 @@ export function JoinDialog(props: {
     const [failed, setFailed] = createSignal(false);
     const [refused, setRefused] = createSignal(false);
     let dialog!: HTMLDialogElement;
+
+    /** What the person has on the matches. */
+    function chipOf(id: string) {
+        const color = props.participants.findIndex((participant) => participant.id === id);
+        const short = shortNames(["Du", ...props.participants.map(({ name }) => name)]);
+        return { color, label: short[color + 1] };
+    }
 
     async function join(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
         event.preventDefault();
@@ -54,7 +63,10 @@ export function JoinDialog(props: {
                                     onClick={() => props.onChoose(participant().id)}
                                     class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm bg-box px-4 py-3 text-left font-semibold wrap-anywhere text-lead disabled:cursor-default disabled:opacity-60"
                                 >
-                                    {participant().name}
+                                    <span class="grid w-8 shrink-0 justify-items-start">
+                                        <Chip decorative {...chipOf(participant().id)} />
+                                    </span>
+                                    <span class="grow">{participant().name}</span>
                                     <svg
                                         aria-hidden="true"
                                         viewBox="0 0 24 24"

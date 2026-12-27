@@ -30,11 +30,16 @@ function MarkedSigns() {
         <div aria-hidden="true" class="mt-5 grid grid-cols-3 gap-2">
             <For each={SIGNS}>
                 {(sign) => (
-                    <span class="relative isolate grid aspect-square place-items-center rounded-sm bg-box text-8xl/none font-bold">
-                        {sign}
+                    <span
+                        class={[
+                            "relative isolate grid aspect-square place-items-center rounded-sm text-8xl/none font-bold",
+                            sign === "X" ? "bg-print text-on-print" : "bg-box",
+                        ]}
+                    >
                         {sign === "X" && (
-                            <span class="absolute inset-0 pencil-stroke delay-300 duration-500" />
+                            <span class="absolute inset-0 -z-1 delay-300 duration-500 pencil-stroke" />
                         )}
+                        {sign}
                     </span>
                 )}
             </For>
