@@ -23,6 +23,7 @@ The reason is CPU time. The free plan allows 10 ms per request:
 - **Idle connections hibernate on the free plan.** After 30 s idle the object had been unloaded, and the same connection still got the next update.
 - **Solid's server functions work in the Workers runtime**, both locally and deployed.
 - **Svenska Spel answers Cloudflare**, in the calls made so far.
+- **Between rounds the API answers 200 with an empty list of draws.** Nothing in the answer says when the next round opens. Seen on 2026-12-27, the night after round 4985 closed, and saved in `src/round/fixtures/stryktipset-between-rounds.json`.
 
 ## The app must handle
 
@@ -33,6 +34,5 @@ The reason is CPU time. The free plan allows 10 ms per request:
 ## Still unproven
 
 - **Svenska Spel over time.** Hourly checks are listed on the [proof page](https://stryket-proof.obusk.workers.dev). A block would change how rounds are fetched.
-- **What the API returns between rounds.** Known only after betting closes on 2026-12-26 at 15:59, so the spec should list it as open.
 - **Real phones**, including Messenger's built-in browser: live updates, and reconnecting after the phone has been locked.
 - **Messenger link previews.**
