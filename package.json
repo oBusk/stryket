@@ -4,6 +4,8 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
+        "dev:round": "FAKE_SVENSKA_SPEL=round vite",
+        "dev:no-round": "FAKE_SVENSKA_SPEL=no-round vite",
         "build": "vite build",
         "deploy": "vite build && wrangler deploy",
         "preview": "vite build && wrangler preview",

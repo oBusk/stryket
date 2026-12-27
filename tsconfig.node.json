@@ -12,6 +12,8 @@
         "moduleResolution": "bundler",
         "resolveJsonModule": true,
         "verbatimModuleSyntax": true,
+        // Vite wants the extension when vite.config.ts imports our own files.
+        "allowImportingTsExtensions": true,
         "noEmit": true,
 
         // Type Checking & Safety
