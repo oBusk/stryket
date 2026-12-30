@@ -182,6 +182,8 @@ function SignButton(props: {
                     props.chosen ? "sign-box-picked" : "sign-box",
                 ]}
             >
+                {/* The rest of the box isn't passed as `children`, or a failed connection to the coupon
+                    is retried when the odds arrive: https://github.com/solidjs/solid/issues/5566 */}
                 <BoxedSign sign={props.sign} picked={props.chosen} />
                 <Show when={props.voters.length > 0}>
                     <span class="sr-only">
