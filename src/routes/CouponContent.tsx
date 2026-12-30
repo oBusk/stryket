@@ -82,14 +82,17 @@ export function CouponContent(props: {
     });
     /** In the order they joined. */
     const everyone = createMemo((): ShownParticipant[] => {
-        const chips = chipsOf(participants(), myId());
+        const chips = chipsOf(participants());
         return participants().map((participant, index) => ({
             ...picks.proposalOf(participant),
             chip: chips[index],
         }));
     });
     const yours = createMemo(() => everyone().find(({ id }) => id === myId()));
-    const others = createMemo(() => everyone().filter(({ id }) => id !== myId()));
+    const youFirst = createMemo(() => {
+        const you = yours();
+        return you ? [you, ...everyone().filter(({ id }) => id !== you.id)] : everyone();
+    });
 
     // While a phone was locked its connection may have died, or be waiting to be tried again.
     onSettled(() => {
@@ -211,14 +214,14 @@ export function CouponContent(props: {
                 matches={props.round.matches}
                 odds={odds()}
                 yours={yours()}
-                others={others()}
+                participants={youFirst()}
                 locked={locked()}
                 onTap={tap}
                 onRetry={retry}
             />
             <ParticipantList
                 yours={yours()}
-                others={others()}
+                participants={youFirst()}
                 round={props.round}
                 locked={locked()}
                 onEdit={setEditingId}

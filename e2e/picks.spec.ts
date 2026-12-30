@@ -187,7 +187,7 @@ test("fills the button of a chosen sign, and marks it as yours", async ({ page }
     await signButton(page, NEWCASTLE, "X").click();
 
     await expect(box("X")).toHaveCSS("background-color", "rgb(11, 78, 162)");
-    await expect(box("X").getByText("Du", { exact: true }).last()).toBeVisible();
+    await expect(box("X").getByText("Ås", { exact: true }).last()).toBeVisible();
     await expect(box("1")).toHaveCSS("background-color", empty);
 });
 

@@ -1,6 +1,6 @@
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 
-import { type ChipLook, type ShownParticipant, YOUR_CHIP } from "../coupon/chips";
+import type { ChipLook, ShownParticipant } from "../coupon/chips";
 import { isAgreed, type Pick } from "../coupon/proposal";
 import { type Match, type MatchOdds, type RoundOdds, type Sign, SIGNS } from "../round/round";
 import { Chip } from "./Chip";
@@ -23,20 +23,15 @@ export function CouponMatches(props: {
     odds: RoundOdds;
     /** Missing until you have chosen a name. */
     yours?: ShownParticipant;
-    /** In the order they joined. */
-    others: ShownParticipant[];
+    /** You first, and then the others in the order they joined. */
+    participants: ShownParticipant[];
     locked: boolean;
     onTap: (match: number, sign: Sign) => void;
     /** Tries again to save a pick that failed. */
     onRetry: (match: number) => void;
 }) {
-    /** You first, and then the others in the order they joined. */
-    function votesOn(match: number): Vote[] {
-        return [
-            { name: YOUR_CHIP.label, chip: YOUR_CHIP, pick: props.yours?.pickOf(match) ?? [] },
-            ...props.others.map(({ name, chip, pickOf }) => ({ name, chip, pick: pickOf(match) })),
-        ];
-    }
+    const votesOn = (match: number): Vote[] =>
+        props.participants.map(({ name, chip, pickOf }) => ({ name, chip, pick: pickOf(match) }));
 
     return (
         <>

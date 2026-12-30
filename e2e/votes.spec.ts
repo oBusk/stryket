@@ -23,7 +23,7 @@ const agreed = (page: Page, match: string) => matchArticle(page, match).getByTex
 const chip = (button: Locator, label: string) =>
     button.getByText(label, { exact: true }).filter({ visible: true });
 
-test("each button shows who picked the sign, with you as Du", async ({
+test("each button shows who picked the sign, with you first", async ({
     page,
     friend,
     browser,
@@ -37,20 +37,13 @@ test("each button shows who picked the sign, with you as Du", async ({
     await signButton(page, NEWCASTLE, "1").click();
 
     const home = signButton(page, NEWCASTLE, "1");
-    await expect(home).toHaveAccessibleName("1 Röster: Du, Bo, Bosse 4,00 26 % av folket");
+    await expect(home).toHaveAccessibleName("1 Röster: Åsa, Bo, Bosse 4,00 26 % av folket");
     await expect(signButton(page, NEWCASTLE, "X")).toHaveAccessibleName(
         "X Röster: Bo 4,20 26 % av folket",
     );
     await expect(signButton(page, NEWCASTLE, "2")).toHaveAccessibleName("2 1,88 48 % av folket");
 
-    const you = chip(home, "Du");
-    const bo = chip(home, "Bo");
-    await expect(you).toBeVisible();
-    await expect(bo).toBeVisible();
-    await expect(chip(home, "Bos")).toBeVisible();
-    const yours = "rgb(204, 24, 48)";
-    await expect(you).toHaveCSS("color", yours);
-    await expect(bo).not.toHaveCSS("color", yours);
+    for (const label of ["Ås", "Bo", "Bos"]) await expect(chip(home, label)).toBeVisible();
     await third.close();
 });
 
@@ -71,6 +64,17 @@ test("a participant has the same colour on every match and in the list", async (
     await expect(inList("Bo")).not.toHaveCSS("background-color", third);
 });
 
+test("you have the same chip as your friends see", async ({ page, friend }) => {
+    await signButton(page, NEWCASTLE, "1").click();
+    await expectVotes(friend, NEWCASTLE, "Åsa", "1");
+
+    for (const viewer of [page, friend])
+        await expect(chip(signButton(viewer, NEWCASTLE, "1"), "Ås")).toHaveCSS(
+            "background-color",
+            "rgb(255, 212, 71)",
+        );
+});
+
 /** The short names in a list, which are only drawn, as the full names are next to them. */
 const labelsIn = (list: Locator) =>
     list
@@ -81,15 +85,15 @@ test("names are shortened the same way everywhere, also when choosing a name", a
     page,
     friend,
 }) => {
-    // Starts like Åsa, who sees "Du" instead of her own name.
+    // Starts like Åsa, so both need a third letter.
     await join(friend, "Åsne");
     await signButton(friend, NEWCASTLE, "1").click();
     await expectVotes(page, NEWCASTLE, "Åsne", "1");
 
-    await expect(chip(signButton(page, NEWCASTLE, "1"), "Ås")).toBeVisible();
-    expect(await labelsIn(participantList(page))).toEqual(["Du", "Bo", "Ås"]);
+    await expect(chip(signButton(page, NEWCASTLE, "1"), "Åsn")).toBeVisible();
+    expect(await labelsIn(participantList(page))).toEqual(["Åsa", "Bo", "Åsn"]);
     await page.getByRole("button", { name: "Byt" }).click();
-    expect(await labelsIn(page.getByRole("dialog"))).toEqual(["Du", "Bo", "Ås"]);
+    expect(await labelsIn(page.getByRole("dialog"))).toEqual(["Åsa", "Bo", "Åsn"]);
 });
 
 test("longer short names stay on one line", async ({ page, friend }) => {
@@ -167,7 +171,7 @@ test("counts a tap that isn't saved yet", async ({ page, friend }) => {
 
     await signButton(page, NEWCASTLE, "1").click();
 
-    await expectVotes(page, NEWCASTLE, "Du", "1");
+    await expectVotes(page, NEWCASTLE, "Åsa", "1");
     await expect(agreed(page, NEWCASTLE)).toBeVisible();
     await expect(agreed(friend, NEWCASTLE)).toBeHidden();
     saves.release();
@@ -203,7 +207,7 @@ test("five participants on the same sign fit a phone", async ({ page, svenskaSpe
     expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(375);
     const button = signButton(page, NEWCASTLE, "1");
     const outer = (await button.boundingBox())!;
-    for (const label of ["Du", `${long}a`, `${long}b`, "Bo", "Ci"]) {
+    for (const label of ["Ås", `${long}a`, `${long}b`, "Bo", "Ci"]) {
         const box = (await chip(button, label).boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(outer.x);
         expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width);

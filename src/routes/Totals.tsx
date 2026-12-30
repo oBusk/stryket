@@ -46,25 +46,23 @@ export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
 export function ParticipantList(props: {
     /** Missing until you have chosen a name. */
     yours?: ShownParticipant;
-    /** In the order they joined. */
-    others: ShownParticipant[];
+    /** You first, and then the others in the order they joined. */
+    participants: ShownParticipant[];
     round: Round;
     /** Whether the coupon is locked, so that nobody can be changed. */
     locked: boolean;
     onEdit: (participantId: string) => void;
 }) {
     const headingId = createUniqueId();
-    /** You first, as on the buttons. */
-    const everyone = () => (props.yours ? [props.yours, ...props.others] : props.others);
 
     return (
-        <Show when={everyone().length > 0}>
+        <Show when={props.participants.length > 0}>
             <section aria-labelledby={headingId} class="mt-10 pb-4">
                 <h2 id={headingId} class="text-2xl/7 font-bold">
                     Deltagare
                 </h2>
                 <ul class="mt-3 chip-rows gap-x-2 gap-y-4">
-                    <For each={everyone()} keyed={({ id }) => id}>
+                    <For each={props.participants} keyed={({ id }) => id}>
                         {(participant) => (
                             <li class="col-span-full grid grid-cols-subgrid items-center">
                                 <Chip decorative look={participant().chip} />

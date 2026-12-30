@@ -133,7 +133,7 @@ test("picking doesn't ask for odds", async ({ page, svenskaSpel }) => {
     await join(page, "Åsa");
     await signButton(page, NEWCASTLE, "1").click();
     await expectSaved(page);
-    await expect(matchArticle(page, NEWCASTLE).getByText("Du", { exact: true })).not.toHaveCount(0);
+    await expect(matchArticle(page, NEWCASTLE).getByText("Ås", { exact: true })).not.toHaveCount(0);
 
     expect(asked()).toBe(0);
 });

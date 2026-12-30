@@ -6,8 +6,8 @@
      you have picked is filled in, so that it stands out at a glance, and has the logo's
      `pencil` stroke across it.
    - `lead` is what people have written themselves, such as their names.
-   - `you` is the text and outline of your own chip, on `box`. The others' chips are filled, and
-     take turns with the `chip` colours, which are the same in light and dark.
+   - `chip` is a participant. They take turns with the colours, which are the same in light and
+     dark.
    The rest have a light and a dark value, and follow the device's setting. */
 :root {
     color-scheme: light dark;
@@ -23,7 +23,6 @@
     --color-print: light-dark(#0b4ea2, #a9cbff);
     --color-on-print: light-dark(#fff, #0f2550);
     --color-pencil: light-dark(#ff5c5c, #e0202f);
-    --color-you: light-dark(#cc1830, #ff8a85);
     --color-chip-0: #ffd447;
     --color-chip-1: #8fe0c8;
     --color-chip-2: #d6c2ff;
