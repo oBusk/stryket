@@ -38,25 +38,9 @@ export function CouponMatches(props: {
         ];
     }
 
-    const isPublished = (value: keyof MatchOdds) =>
-        Object.values(props.odds).some((match) => match[value]);
-    /** What stands under the boxes. Either can be missing, for instance a few weeks later. */
-    const published = () =>
-        [
-            isPublished("odds") && "oddsen",
-            isPublished("svenskaFolket") && "Svenska folkets andel",
-        ].filter(Boolean);
-
     return (
         <>
-            <p class="mt-3 grid text-sm *:col-start-1 *:row-start-1">
-                {/* Takes up the space that is needed for both, so that the matches stay in place
-                    when they arrive. */}
-                <span class="invisible">Under rutorna står oddsen och Svenska folkets andel.</span>
-                <Show when={published().length > 0}>
-                    <span>Under rutorna står {published().join(" och ")}.</span>
-                </Show>
-            </p>
+            <NumbersExplanation odds={props.odds} />
             <For each={props.matches}>
                 {(match) => {
                     const headingId = createUniqueId();
@@ -139,6 +123,29 @@ export function CouponMatches(props: {
                 }}
             </For>
         </>
+    );
+}
+
+const NUMBERS = ["odds", "svenskaFolket"] as const satisfies (keyof MatchOdds)[];
+const NUMBER_NAMES = { odds: "oddsen", svenskaFolket: "Svenska folkets andel" };
+
+/** Says what stands under the boxes, once instead of at every number. */
+function NumbersExplanation(props: { odds: RoundOdds }) {
+    /** Both are missing until they are published, and the odds again a few weeks after the round. */
+    const published = () =>
+        NUMBERS.filter((number) => Object.values(props.odds).some((match) => match[number]));
+    const explain = (numbers: readonly (keyof MatchOdds)[]) =>
+        `Under rutorna står ${numbers.map((number) => NUMBER_NAMES[number]).join(" och ")}.`;
+
+    return (
+        <p class="mt-3 grid text-sm *:col-start-1 *:row-start-1">
+            {/* Takes up the space that is needed for both, so that the matches stay in place when
+                they arrive. */}
+            <span class="invisible">{explain(NUMBERS)}</span>
+            <Show when={published().length > 0}>
+                <span>{explain(published())}</span>
+            </Show>
+        </p>
     );
 }
 

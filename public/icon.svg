@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-    <!-- The PNG and ICO icons are rendered from this file, in its light colours. -->
+    <!-- The PNG and ICO icons are rendered from this file, in its light colours. The pencil stroke
+         is also in src/pencil.svg, for the app to draw. -->
     <style>
         /* These are --color-print, --color-on-print and --color-pencil from src/App.css. */
         .tile { fill: #0b4ea2 }

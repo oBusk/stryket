@@ -19,10 +19,9 @@
     /* Repeated in src/Document.tsx, for the browser's own bars. */
     --color-sheet: light-dark(#ccddf6, #0f2550);
     --color-box: light-dark(#fff, #1e3c77);
-    /* The same blue as the logo. */
+    /* These three are also the colours of the logo, in public/icon.svg. */
     --color-print: light-dark(#0b4ea2, #a9cbff);
     --color-on-print: light-dark(#fff, #0f2550);
-    /* The same red as in the logo. */
     --color-pencil: light-dark(#ff5c5c, #e0202f);
     --color-you: light-dark(#cc1830, #ff8a85);
     --color-chip-0: #ffd447;

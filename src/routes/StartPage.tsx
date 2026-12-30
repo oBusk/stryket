@@ -15,7 +15,7 @@ export function StartPage() {
                 <img src="/icon.svg" alt="" class="size-9" />
                 <h1 class="text-2xl/7 font-bold">Stryket</h1>
             </header>
-            <MarkedSigns />
+            <SampleMatch />
             <section class="mt-6">
                 <BrowserCurrentRound fallback={<FetchingRound />} />
             </section>
@@ -24,8 +24,8 @@ export function StartPage() {
     );
 }
 
-/** A match on a coupon, large and with a pick, to show what this is about. */
-function MarkedSigns() {
+/** A match with a pick, large, to show what this is about. */
+function SampleMatch() {
     return (
         <div aria-hidden="true" class="mt-5 grid grid-cols-3 gap-2">
             <For each={SIGNS}>
