@@ -5,9 +5,6 @@ import type { Sign } from "../round/round";
 /**
  * A sign on the coupon, for a `sign-box`. A picked one has the pencil stroke across it, behind
  * everything in the box, so that it can be large and still leave that readable.
- *
- * Takes no `children`, or a failed connection to the coupon is retried when the odds arrive:
- * https://github.com/solidjs/solid/issues/5566
  */
 export function BoxedSign(props: {
     sign: Sign;
