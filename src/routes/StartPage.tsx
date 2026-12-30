@@ -27,7 +27,7 @@ export function StartPage() {
             <SampleMatch />
             <p class="mt-5">
                 Tippa Stryktipset tillsammans. Skapa en kupong, dela länken och jämför era förslag
-                match för match. <TextLink href={ABOUT_PATH}>Läs mer</TextLink>
+                match för match. <TextLink href={ABOUT_PATH}>Läs&nbsp;mer</TextLink>
             </p>
             <section class="mt-6">
                 <BrowserCurrentRound fallback={<FetchingRound />} />
