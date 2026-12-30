@@ -76,6 +76,7 @@ test("closing the share menu does nothing", async ({ page }) => {
 });
 
 test("copies the link and says so where there is no share menu", async ({ page }) => {
+    await page.clock.install();
     await page.addInitScript("navigator.share = undefined;");
     await fakeClipboard(page);
     await createCoupon(page);
@@ -85,7 +86,8 @@ test("copies the link and says so where there is no share menu", async ({ page }
     await expect(shareStatus(page)).toHaveText("Länken är kopierad");
     expect(await page.evaluate("copied")).toEqual([page.url()]);
     // The message makes room again after a while.
-    await expect(shareStatus(page)).toHaveText("", { timeout: 10_000 });
+    await page.clock.runFor(5_000);
+    await expect(shareStatus(page)).toHaveText("");
 });
 
 test("says so when the link can't be copied", async ({ page }) => {

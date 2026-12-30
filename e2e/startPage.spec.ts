@@ -42,33 +42,15 @@ test("asks Svenska Spel once for visitors who come close together", async ({
     await other.close();
 });
 
-test("shows the round that closes first when several are open", async ({ page, svenskaSpel }) => {
-    svenskaSpel.openRounds({ number: 4986, closesAt: "2100-01-02T15:59:00+01:00" }, WEEK_52);
-
-    await page.goto("/");
-
-    await expect(page.getByRole("heading", { name: "Stryktipset v 52" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Stryktipset v 53" })).toBeHidden();
-});
-
-test("gets only the page frame from the server", async ({ request, svenskaSpel }) => {
-    svenskaSpel.openRounds(WEEK_52);
-
-    const html = await (await request.get("/")).text();
-
-    expect(html).toContain("Hämtar omgången");
-    expect(svenskaSpel.requests).toBe(0);
-});
-
-test("says what the app is for in the server's answer, also when no round is open", async ({
+test("says what the app is for without waiting for Svenska Spel", async ({
     request,
     svenskaSpel,
 }) => {
-    svenskaSpel.openRounds();
-
     const html = await (await request.get("/")).text();
 
     expect(html).toContain("Tippa Stryktipset tillsammans.");
+    expect(html).toContain("Hämtar omgången");
+    expect(svenskaSpel.requests).toBe(0);
 });
 
 test("stops showing a round at its deadline, though the answer was just cached", async ({

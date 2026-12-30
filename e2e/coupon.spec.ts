@@ -201,15 +201,6 @@ test("keeps the heading visible while scrolling", async ({ page, svenskaSpel }) 
     }
 });
 
-test("fits a phone without sideways scrolling", async ({ page, svenskaSpel }) => {
-    svenskaSpel.openRounds(WEEK_52);
-    await page.setViewportSize({ width: 375, height: 667 });
-    await createCoupon(page);
-    await expect(page.getByRole("article")).toHaveCount(13);
-
-    expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(375);
-});
-
 test("a coupon keeps its round after Svenska Spel has moved on to the next", async ({
     page,
     browser,

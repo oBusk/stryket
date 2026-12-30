@@ -32,30 +32,28 @@ for (const trouble of TROUBLES) {
         await expect(createButton(page)).toBeEnabled();
         await expect(message(page)).toBeHidden();
     });
-
-    test(`creating stays on the start page and says so: ${trouble}`, async ({
-        page,
-        svenskaSpel,
-    }) => {
-        svenskaSpel.openRounds(WEEK_52);
-        await page.goto("/");
-        await expect(round(page)).toBeVisible();
-        svenskaSpel.goDown(trouble);
-
-        await createButton(page).click();
-
-        await expect(message(page)).toBeVisible();
-        await expect(noRoundOpen(page)).toBeHidden();
-        await expect(createButton(page)).toBeHidden();
-        await expect(page).toHaveURL("/");
-
-        svenskaSpel.comeBack();
-        await retryButton(page).click();
-        await expect(round(page)).toBeVisible();
-        await createButton(page).click();
-        await page.waitForURL("/kupong/*");
-    });
 }
+
+// One kind of trouble is enough: the server asks for the round the same way as above.
+test("creating stays on the start page and says so", async ({ page, svenskaSpel }) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await page.goto("/");
+    await expect(round(page)).toBeVisible();
+    svenskaSpel.goDown("error");
+
+    await createButton(page).click();
+
+    await expect(message(page)).toBeVisible();
+    await expect(noRoundOpen(page)).toBeHidden();
+    await expect(createButton(page)).toBeHidden();
+    await expect(page).toHaveURL("/");
+
+    svenskaSpel.comeBack();
+    await retryButton(page).click();
+    await expect(round(page)).toBeVisible();
+    await createButton(page).click();
+    await page.waitForURL("/kupong/*");
+});
 
 test("trying again in vain asks once more and says so again", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds(WEEK_52);

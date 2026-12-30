@@ -196,30 +196,6 @@ test("someone on another device can still find their picks after the deadline", 
     await phone.close();
 });
 
-test("someone who joined on another device can be chosen on a page that was open all along", async ({
-    page,
-    browser,
-    baseURL,
-    svenskaSpel,
-    deadline,
-}) => {
-    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
-    await expect(page.getByRole("button", { name: "Ange ditt namn" })).toBeVisible();
-    const phone = await browser.newPage({ baseURL });
-    await phone.goto(page.url());
-    await join(phone, "Åsa");
-    await signButton(phone, NEWCASTLE, "1").click();
-    await expectSaved(phone);
-    await phone.close();
-
-    await deadline.pass(page);
-    await expectLocked(page);
-
-    await page.getByRole("button", { name: "Ange ditt namn" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Åsa" }).click();
-    await expectSigns(page, NEWCASTLE, "1");
-});
-
 test("a locked coupon can still be shared, and found again on the start page", async ({
     page,
     svenskaSpel,

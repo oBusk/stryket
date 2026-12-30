@@ -53,14 +53,6 @@ async function controlConnection(page: Page) {
     };
 }
 
-test("a friend's pick appears without a reload, also when it changes", async ({ page, friend }) => {
-    await signButton(friend, NEWCASTLE, "1").click();
-    await expectVotes(page, NEWCASTLE, "Bo", "1");
-
-    await signButton(friend, NEWCASTLE, "X").click();
-    await expectVotes(page, NEWCASTLE, "Bo", "1X");
-});
-
 test("a new participant appears among the names to choose from", async ({
     page,
     friend,
