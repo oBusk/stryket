@@ -6,8 +6,9 @@ import type { Sign } from "../round/round";
  * A sign on the coupon, for a `sign-box`. A picked one has the pencil stroke across it, behind
  * everything in the box, so that it can be large and still leave that readable.
  *
- * Takes no `children` until there is a Solid release after 2.0.6. They would share one effect, and
- * when the connection to the coupon has failed, Solid connects again if anything it reads changes:
+ * Takes no `children`, since they would share one effect. After a failed connection to the coupon,
+ * Solid 2.0.6 connects again by itself when anything that effect reads changes, such as the odds.
+ * They can come back once we use a release with the fix:
  * https://github.com/oBusk/stryket/issues/41#issuecomment-8217467701
  */
 export function BoxedSign(props: {
