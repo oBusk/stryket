@@ -21,10 +21,14 @@ export interface Deadline {
     passOnServer(): Promise<void>;
 }
 
-/** The part of e2e/server.js that isn't the app. */
-interface MovableClock {
+/** What e2e/server.js adds to the app. */
+interface TestControls {
     moveClock(ms: number): Promise<void>;
+    startOver(): Promise<void>;
 }
+
+const controlsOf = async (app: TestHarness) =>
+    (await app.getWorker().getExport()) as unknown as TestControls;
 
 interface TestFixtures {
     /** Opens an address on a device of its own, like another person's. */
@@ -80,8 +84,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         // Before the page loads, so that its timers follow the clock.
         await page.clock.install();
         const passOnServer = async () => {
-            const app = await server.app.getWorker().getExport();
-            await (app as unknown as MovableClock).moveClock(DEADLINE_IN_MS);
+            await (await controlsOf(server.app)).moveClock(DEADLINE_IN_MS);
         };
         const passOnPage = async (page: Page) => {
             // Playwright would install the clock now, which leaves timers that are running behind.
@@ -100,7 +103,6 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         });
     },
 
-    // The address can change when the app is reset, so ask for it in every test.
     baseURL: async ({ server }, use) => use((await server.app.listen()).url.href),
 
     visit: async ({ browser, baseURL }, use) => {
@@ -114,13 +116,15 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         for (const visitor of visitors) await visitor.close();
     },
 
-    /** Empties the app's storage and cache after each test. */
+    /** Keeps a test from affecting the next one. After a failure, that one gets a new server. */
     cleanSlate: [
         async ({ server }, use, testInfo) => {
             await use();
-            if (testInfo.status !== testInfo.expectedStatus) server.app.debug();
+            // Not `debug`, which goes back to when the server started.
+            if (testInfo.status !== testInfo.expectedStatus) console.log(server.app.getLogs());
             server.svenskaSpel.reset();
-            await server.app.reset();
+            server.app.clearLogs();
+            await (await controlsOf(server.app)).startOver();
         },
         { auto: true },
     ],

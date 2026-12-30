@@ -4,8 +4,12 @@ import { createCoupon, numbersExplanation, signsOf } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
-/** The ids of every coupon that has been created. */
-const createdCoupons = (app: TestHarness) => app.getWorker().listDurableObjectIds("Coupon");
+/** Counts the coupons that are created from now on. Those of earlier tests are still there. */
+async function countCreated(app: TestHarness): Promise<() => Promise<number>> {
+    const count = async () => (await app.getWorker().listDurableObjectIds("Coupon")).length;
+    const before = await count();
+    return async () => (await count()) - before;
+}
 
 // Every question reaches the fake. Cloudflare's cache follows the real clock, so it would still
 // have a round whose deadline a test has moved past.
@@ -63,6 +67,7 @@ test("creates nothing once the round has closed, and says so", async ({
     svenskaSpel,
     deadline,
 }) => {
+    const created = await countCreated(server.app);
     svenskaSpel.openRounds({ number: 4985, closesAt: deadline.closesAt });
     await page.goto("/");
     const button = page.getByRole("button", { name: "Skapa kupong" });
@@ -73,7 +78,7 @@ test("creates nothing once the round has closed, and says so", async ({
 
     await expect(page.getByText("Nästa omgång har inte öppnat än.")).toBeVisible();
     await expect(page).toHaveURL("/");
-    expect(await createdCoupons(server.app)).toHaveLength(0);
+    expect(await created()).toBe(0);
 });
 
 test("shows the next round instead of creating a coupon for it unseen", async ({
@@ -82,6 +87,7 @@ test("shows the next round instead of creating a coupon for it unseen", async ({
     svenskaSpel,
     deadline,
 }) => {
+    const created = await countCreated(server.app);
     svenskaSpel.openRounds({ number: 4984, closesAt: deadline.closesAt }, WEEK_52);
     await page.goto("/");
     await expect(page.locator("time")).toHaveAttribute("datetime", deadline.closesAt);
@@ -91,11 +97,11 @@ test("shows the next round instead of creating a coupon for it unseen", async ({
 
     await expect(page.locator("time")).toHaveAttribute("datetime", WEEK_52.closesAt);
     await expect(page).toHaveURL("/");
-    expect(await createdCoupons(server.app)).toHaveLength(0);
+    expect(await created()).toBe(0);
 
     await page.getByRole("button", { name: "Skapa kupong" }).click();
     await expect(page).toHaveURL(/\/kupong\//);
-    expect(await createdCoupons(server.app)).toHaveLength(1);
+    expect(await created()).toBe(1);
 });
 
 test("offers to try again when a new coupon can't be read", async ({ page, svenskaSpel }) => {
