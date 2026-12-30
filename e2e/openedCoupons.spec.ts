@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, expectSigns, join, signButton } from "./couponPage";
+import { createCoupon, expectSigns, idIn, join, loseCoupon, signButton } from "./couponPage";
 import { type FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -17,23 +17,13 @@ async function couponWith(page: Page, ...names: string[]): Promise<string> {
     return page.url();
 }
 
-/** The part of a coupon's address that tells it from others. */
-const idIn = (url: string) => url.split("/").at(-1)!;
-
-/** Makes the coupon impossible to find, by asking for one that was never created instead. */
-async function loseCoupon(page: Page, url: string): Promise<void> {
-    const id = idIn(url);
-    await page.route(`**/_server/**${id}*`, (route) =>
-        route.continue({ url: route.request().url().replace(id, crypto.randomUUID()) }),
-    );
-}
-
 test("lists coupons opened on this device, the last opened first", async ({ page }) => {
     const shared = await couponWith(page, "Oscar", "Anna");
     await couponWith(page);
 
     await page.goto("/");
     await expect(heading(page)).toBeVisible();
+    await expect(page.getByText("Listan sparas bara på den här enheten.")).toBeVisible();
     await expect(coupons(page)).toHaveText(["Stryktipset v 52", "Stryktipset v 52 Oscar, Anna"]);
 
     await coupons(page).nth(1).getByRole("link").click();

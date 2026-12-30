@@ -1,10 +1,13 @@
 import { For } from "solid-js";
 
 import { SIGNS } from "../round/round";
+import { ABOUT_PATH } from "./aboutPath";
 import { BoxedSign } from "./BoxedSign";
 import { browserOnly } from "./browserOnly";
 import { CurrentRound, FetchingRound } from "./CurrentRound";
 import { OpenedCoupons } from "./OpenedCoupons";
+import { PageHead } from "./PageHead";
+import { TextLink } from "./TextLink";
 
 const BrowserCurrentRound = browserOnly(CurrentRound);
 const BrowserOpenedCoupons = browserOnly(OpenedCoupons);
@@ -12,11 +15,20 @@ const BrowserOpenedCoupons = browserOnly(OpenedCoupons);
 export function StartPage() {
     return (
         <main>
+            <PageHead
+                title="Stryket – jämför era förslag till Stryktipset"
+                description="Skapa en kupong för veckans omgång, dela länken och jämför era förslag match för match. Gratis och utan konto."
+                searchablePath="/"
+            />
             <header class="flex items-center gap-2.5">
                 <img src="/icon.svg" alt="" class="size-9" />
                 <h1 class="text-2xl/7 font-bold">Stryket</h1>
             </header>
             <SampleMatch />
+            <p class="mt-5">
+                Tippa Stryktipset tillsammans. Skapa en kupong, dela länken och jämför era förslag
+                match för match. <TextLink href={ABOUT_PATH}>Läs&nbsp;mer</TextLink>
+            </p>
             <section class="mt-6">
                 <BrowserCurrentRound fallback={<FetchingRound />} />
             </section>

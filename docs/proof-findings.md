@@ -29,10 +29,10 @@ The reason is CPU time. The free plan allows 10 ms per request:
 
 - **Lost quick taps.** Each tap sends the whole pick for a match, computed from what the screen shows. A second tap before the first has come back overwrites it. Update the screen immediately and compute the next pick from that. Found by reading the code, not reproduced.
 - **Reads that only the browser makes.** A server function used in a `query` must be defined inside that shared `query` module. Defined in a separate server module, it answers 405 when the server never renders the query.
-- **Unknown pages** currently answer 200 instead of 404.
+- **Unknown pages** answered 200 instead of 404 in the proof.
 
 ## Still unproven
 
-- **Svenska Spel over time.** Hourly checks are listed on the [proof page](https://stryket-proof.obusk.workers.dev). A block would change how rounds are fetched.
+- **Svenska Spel over time.** A block would change how rounds are fetched.
 - **Real phones**, including Messenger's built-in browser: live updates, and reconnecting after the phone has been locked.
 - **Messenger link previews.**

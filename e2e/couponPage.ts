@@ -10,6 +10,17 @@ export async function createCoupon(page: Page): Promise<void> {
     await page.waitForURL("/kupong/*");
 }
 
+/** The part of a coupon's address that tells it from others. */
+export const idIn = (url: string) => url.split("/").at(-1)!;
+
+/** Makes the coupon impossible to find, by asking for one that was never created instead. */
+export async function loseCoupon(page: Page, url: string): Promise<void> {
+    const id = idIn(url);
+    await page.route(`**/_server/**${id}*`, (route) =>
+        route.continue({ url: route.request().url().replace(id, crypto.randomUUID()) }),
+    );
+}
+
 /** Everything about one match. */
 export function matchArticle(page: Page, match: string) {
     return page.getByRole("article").filter({ has: page.getByRole("heading", { name: match }) });
