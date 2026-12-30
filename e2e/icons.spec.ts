@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
@@ -38,6 +40,35 @@ test("lists icons of the stated type and size in the manifest", async ({ page, r
         expect((await request.get(icon.src)).headers()["content-type"]).toBe(icon.type);
         expect(await sizeOf(page, icon.src)).toBe(icon.sizes);
     }
+});
+
+/** The light and dark value of a colour in the theme. */
+function colorIn(css: string, name: string) {
+    return new RegExp(`--color-${name}: light-dark\\((#\\w+), (#\\w+)\\)`).exec(css)?.slice(1);
+}
+
+test("the logo and the browser's own bars have the theme's colours", async () => {
+    const css = await readFile("src/App.css", "utf8");
+    const logo = await readFile("public/icon.svg", "utf8");
+    const document = await readFile("src/Document.tsx", "utf8");
+    const inLogo = (part: string) =>
+        [...logo.matchAll(new RegExp(`\\.${part} { fill: (#\\w+) }`, "g"))].map(
+            ([, color]) => color,
+        );
+
+    expect(inLogo("tile")).toEqual(colorIn(css, "print"));
+    expect(inLogo("box")).toEqual(colorIn(css, "on-print"));
+    expect(inLogo("pencil")).toEqual(colorIn(css, "pencil"));
+    const bars = [...document.matchAll(/name="theme-color" content="(#\w+)"/g)];
+    expect(bars.map(([, color]) => color)).toEqual(colorIn(css, "sheet"));
+});
+
+test("the pencil stroke in the app is the logo's", async () => {
+    const strokeIn = async (file: string) =>
+        /transform="[^"]+" d="[^"]+"/.exec(await readFile(file, "utf8"))?.[0];
+
+    expect(await strokeIn("src/pencil.svg")).toBeDefined();
+    expect(await strokeIn("src/pencil.svg")).toBe(await strokeIn("public/icon.svg"));
 });
 
 /** The width and height of an image, as the browser decodes it when opened on its own. */
