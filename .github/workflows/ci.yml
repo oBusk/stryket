@@ -31,6 +31,21 @@ jobs:
             - name: Unit tests
               if: ${{ !cancelled() }}
               run: pnpm test
+
+    browser-tests:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2]
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Set up using pnpm
+              uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+              with:
+                  run_install: true
+                  cache: true
             - name: Browser tests
-              if: ${{ !cancelled() }}
-              run: pnpm test:browser
+              run: pnpm test:browser --shard=${{ matrix.shard }}/${{ strategy.job-total }}
