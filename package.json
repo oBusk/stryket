@@ -12,7 +12,9 @@
         "preview": "vite build && wrangler preview",
         "typecheck": "wrangler types && tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
         "test": "vitest run",
-        "test:browser": "playwright install chromium --only-shell && vite build && playwright test",
+        "prepare:browser": "playwright install chromium --only-shell && vite build",
+        "test:browser": "pnpm prepare:browser && playwright test",
+        "screenshots": "pnpm prepare:browser && node e2e/screenshots.ts",
         "lint": "oxlint",
         "fmt": "oxfmt",
         "fmt:check": "oxfmt --check"

@@ -16,6 +16,9 @@ worker-configuration.d.ts
 # browser tests
 test-results/
 
+# pictures from `pnpm screenshots`
+/screenshots/
+
 # claude code
 .claude/settings.local.json
 .claude/.cc-writes/

@@ -1,7 +1,6 @@
-import type { Page } from "@playwright/test";
 import type { TestHarness } from "wrangler";
 
-import { createCoupon, signsOf } from "./couponPage";
+import { createCoupon, numbersExplanation, signsOf } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -11,9 +10,6 @@ const createdCoupons = (app: TestHarness) => app.getWorker().listDurableObjectId
 // Every question reaches the fake. Cloudflare's cache follows the real clock, so it would still
 // have a round whose deadline a test has moved past.
 test.use({ vars: { CACHE_SECONDS: 0 } });
-
-/** Says what the numbers under the boxes are. */
-const explanation = (page: Page) => page.getByText(/^Under rutorna står/).filter({ visible: true });
 
 test("one tap creates a coupon that anyone with the link can see", async ({
     page,
@@ -152,7 +148,7 @@ test("shows odds and Svenska folket for each sign", async ({ page, svenskaSpel }
         ],
         { useInnerText: true },
     );
-    await expect(explanation(page)).toHaveText(
+    await expect(numbersExplanation(page)).toHaveText(
         "Under rutorna står oddsen och Svenska folkets andel.",
     );
     for (const [index, share] of [0.26, 0.26, 0.48].entries()) {
@@ -172,7 +168,7 @@ test("leaves out odds and Svenska folket that aren't published", async ({ page, 
     const signs = signsOf(page, "Newcastle – Manchester City");
     await expect(signs).toHaveText(["1", "X", "2"], { useInnerText: true });
     await expect(page.getByTestId("svenska-folket-bar")).toHaveCount(0);
-    await expect(explanation(page)).toHaveCount(0);
+    await expect(numbersExplanation(page)).toHaveCount(0);
 });
 
 test("doesn't mention odds that are gone", async ({ page, svenskaSpel }) => {
@@ -181,7 +177,7 @@ test("doesn't mention odds that are gone", async ({ page, svenskaSpel }) => {
     await createCoupon(page);
 
     await expect(signsOf(page, "Newcastle – Manchester City").first()).toContainText("26 %");
-    await expect(explanation(page)).toHaveText("Under rutorna står Svenska folkets andel.");
+    await expect(numbersExplanation(page)).toHaveText("Under rutorna står Svenska folkets andel.");
 });
 
 test("keeps the heading visible while scrolling", async ({ page, svenskaSpel }) => {
