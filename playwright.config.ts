@@ -10,7 +10,8 @@ export default defineConfig({
     use: {
         // Far from Sweden, so a time shown in the browser's own time zone fails the test.
         timezoneId: "America/New_York",
-        // Keeping a failed test's trace means recording every test, which is slow in a cloud session.
+        // Keeping a failed test's trace means recording every test, which takes longer. In a cloud
+        // session, run the failed test again with `--trace on` instead.
         trace: inCloudSession ? "off" : "retain-on-failure",
         launchOptions: inCloudSession ? { executablePath: "/opt/pw-browsers/chromium" } : {},
     },
