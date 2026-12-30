@@ -1,6 +1,6 @@
 # Findings from the deployed proof
 
-Measured on 2026-12-25 with a throwaway Worker, `stryket-proof`, on Cloudflare's free plan. The code is on the `proof` branch and is a reference, not a starting point to merge.
+Measured on 2026-12-25 with a throwaway Worker, `stryket-proof`, on Cloudflare's free plan. The Worker was deleted on 2026-12-30. The code is on the `proof` branch and is a reference, not a starting point to merge.
 
 ## Decided
 
@@ -22,7 +22,7 @@ The reason is CPU time. The free plan allows 10 ms per request:
 - **One Durable Object per coupon works**, see [ADR 0001](adr/0001-coupon-as-durable-object.md). A pick reached another browser tab in under 0.1 s, and an open tab reconnected by itself after deploys.
 - **Idle connections hibernate on the free plan.** After 30 s idle the object had been unloaded, and the same connection still got the next update.
 - **Solid's server functions work in the Workers runtime**, both locally and deployed.
-- **Svenska Spel answers Cloudflare**, in the calls made so far.
+- **Svenska Spel answers Cloudflare.** All 125 hourly checks from 2026-12-25 15:00 to 2026-12-30 19:00 UTC answered 200. They cover the end of round 4985, the gap after it, and the opening of round 4986 between 17:00 and 18:00 UTC on 2026-12-28.
 - **Between rounds the API answers 200 with an empty list of draws.** Nothing in the answer says when the next round opens. Seen on 2026-12-27, the night after round 4985 closed, and saved in `src/round/fixtures/stryktipset-between-rounds.json`.
 
 ## The app must handle
@@ -33,6 +33,5 @@ The reason is CPU time. The free plan allows 10 ms per request:
 
 ## Still unproven
 
-- **Svenska Spel over time.** A block would change how rounds are fetched.
 - **Real phones**, including Messenger's built-in browser: live updates, and reconnecting after the phone has been locked.
 - **Messenger link previews.**
