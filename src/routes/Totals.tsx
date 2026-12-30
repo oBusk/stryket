@@ -24,7 +24,7 @@ export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
         props.round.matches.some(({ number }) => props.proposal.statusOf(number) === "failed");
 
     return (
-        <p class="flex flex-wrap gap-x-4">
+        <p class="flex flex-wrap gap-x-4 text-sm">
             <span>
                 <b>{numberFormat.format(totals().rows)}</b> {totals().rows === 1 ? "rad" : "rader"}
             </span>{" "}
