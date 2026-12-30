@@ -1,17 +1,14 @@
 import type { Page } from "@playwright/test";
 
 import {
-    createCoupon,
     editParticipant,
-    expectSaved,
     failSaves,
-    join,
     NEWCASTLE,
     numbersExplanation,
     signButton,
 } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
-import { expect, test } from "./fixtures";
+import { expect, type Proposals, test } from "./fixtures";
 
 // The states that `pnpm screenshots` takes pictures of, see screenshots.ts. Two runs on the same
 // code have to give identical pictures, so nothing in them may depend on when they are taken.
@@ -22,8 +19,7 @@ const SIZES = [
     { width: 1280, height: 800 },
 ];
 
-/** What each person picks in every match, where "-" is nothing. */
-const PROPOSALS = {
+const PROPOSALS: Proposals = {
     Åsa: "1 1X 2 1 X 12 1 1 - 1X2 2 1 -",
     Bo: "1 1 X2 1 X 2 1 12 - 1 2 1X -",
     Cissi: "1 X 2 1X 1 2 1 1 - 1X 2 2 -",
@@ -53,22 +49,6 @@ const takeDialogPictures = (page: Page, state: string) =>
 /** The odds are the last thing to arrive on a coupon. */
 const expectOdds = (page: Page) => expect(numbersExplanation(page)).toBeVisible();
 
-/** Creates a coupon where everyone has joined and picked, and stays on it as Åsa. */
-async function fillInCoupon(page: Page): Promise<void> {
-    await createCoupon(page);
-    for (const [name, picks] of Object.entries(PROPOSALS)) {
-        await join(page, name);
-        for (const [index, pick] of picks.split(" ").entries()) {
-            const signs = page.getByRole("article").nth(index).getByRole("button");
-            for (const sign of pick.replace("-", "")) await signs.nth("1X2".indexOf(sign)).click();
-        }
-        await expectSaved(page);
-        await expect(page.getByRole("alert")).toHaveCount(0);
-    }
-    await join(page, "Åsa");
-    await expectOdds(page);
-}
-
 test("start page", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds(WEEK_52);
     await page.goto("/");
@@ -82,9 +62,11 @@ test("start page without a round", async ({ page }) => {
     await takePictures(page, "start-no-round");
 });
 
-test("coupon", async ({ page, visit, svenskaSpel }) => {
+test("coupon", async ({ page, visit, svenskaSpel, storeCoupon }) => {
     svenskaSpel.openRounds(WEEK_52);
-    await fillInCoupon(page);
+    const coupon = await storeCoupon(PROPOSALS);
+    await coupon.openAs(page, "Åsa");
+    await expectOdds(page);
     await takePictures(page, "coupon");
 
     const changeName = await editParticipant(page, "Bo");

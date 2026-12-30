@@ -1,6 +1,5 @@
 import {
     agreed,
-    createCouponAs,
     expectSaved,
     expectVotes,
     failSaves,
@@ -83,10 +82,12 @@ test("the matches stay in place under one whose pick came too late", async ({
     page,
     svenskaSpel,
     deadline,
+    storeCoupon,
 }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     svenskaSpel.openRounds({ number: 4985, closesAt: deadline.closesAt });
-    await createCouponAs(page, "Åsa");
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
     // The message that the coupon is locked moves them all, but then nothing can be tapped.
     const distances = async () =>
         (await matchPlaces(page)).map((place, index, all) => place - all[0]);

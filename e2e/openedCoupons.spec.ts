@@ -1,8 +1,20 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, expectYouAre, idIn, join, loseCoupon } from "./couponPage";
+import { expectYouAre, idIn, join, loseCoupon } from "./couponPage";
 import { type FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel";
-import { expect, test } from "./fixtures";
+import { expect, test as base } from "./fixtures";
+
+const test = base.extend<{ openCouponWith: (page: Page, ...names: string[]) => Promise<string> }>({
+    /** Opens a coupon that these people are on, as the last of them. Returns its address. */
+    openCouponWith: ({ storeCoupon }, use) =>
+        use(async (page, ...names) => {
+            const coupon = await storeCoupon(Object.fromEntries(names.map((name) => [name, ""])));
+            if (names.length > 0) await coupon.openAs(page, names.at(-1)!);
+            else await page.goto(coupon.path);
+            await expect(page.getByRole("article")).toHaveCount(13);
+            return page.url();
+        }),
+});
 
 // Every question reaches the fake, so that the start page shows at once that no round is open or
 // that Svenska Spel has gone down.
@@ -13,17 +25,12 @@ test.beforeEach(({ svenskaSpel }) => svenskaSpel.openRounds(WEEK_52));
 const heading = (page: Page) => page.getByRole("heading", { name: "Dina kuponger" });
 const coupons = (page: Page) => page.getByRole("main").getByRole("listitem");
 
-/** Creates a coupon and joins it with each name in turn. Returns its address. */
-async function couponWith(page: Page, ...names: string[]): Promise<string> {
-    await createCoupon(page);
-    for (const name of names) await join(page, name);
-    await expect(page.getByRole("article")).toHaveCount(13);
-    return page.url();
-}
-
-test("lists coupons opened on this device, the last opened first", async ({ page }) => {
-    const shared = await couponWith(page, "Oscar", "Anna");
-    await couponWith(page, "Bo");
+test("lists coupons opened on this device, the last opened first", async ({
+    page,
+    openCouponWith,
+}) => {
+    const shared = await openCouponWith(page, "Oscar", "Anna");
+    await openCouponWith(page, "Bo");
 
     await page.goto("/");
     await expect(heading(page)).toBeVisible();
@@ -41,8 +48,9 @@ test("lists coupons opened on this device, the last opened first", async ({ page
 test("lists a coupon that someone else created once it has been opened", async ({
     page,
     visit,
+    openCouponWith,
 }) => {
-    const link = await couponWith(page, "Oscar");
+    const link = await openCouponWith(page, "Oscar");
     const friend = await visit("/");
     await expect(friend.getByRole("button", { name: "Skapa kupong" })).toBeVisible();
     await expect(heading(friend)).toBeHidden();
@@ -53,8 +61,11 @@ test("lists a coupon that someone else created once it has been opened", async (
     await expect(coupons(friend)).toHaveText(["Stryktipset v 52 Oscar"]);
 });
 
-test("doesn't list a coupon that was left before anyone joined", async ({ page }) => {
-    await couponWith(page);
+test("doesn't list a coupon that was left before anyone joined", async ({
+    page,
+    openCouponWith,
+}) => {
+    await openCouponWith(page);
     await expect(page.getByRole("button", { name: "Ange ditt namn" })).toBeVisible();
 
     await page.goto("/");
@@ -66,8 +77,9 @@ test("doesn't list a coupon that was left before anyone joined", async ({ page }
 test("lists an empty coupon once someone else joins it while it is open", async ({
     page,
     visit,
+    openCouponWith,
 }) => {
-    const link = await couponWith(page);
+    const link = await openCouponWith(page);
     const friend = await visit(link);
     await join(friend, "Anna");
     await expect(page.getByText("Anna", { exact: true }).first()).toBeVisible();
@@ -81,10 +93,11 @@ test("keeps the order when someone else joins a listed coupon", async ({
     page,
     context,
     visit,
+    openCouponWith,
 }) => {
-    const link = await couponWith(page, "Oscar");
+    const link = await openCouponWith(page, "Oscar");
     const otherTab = await context.newPage();
-    await couponWith(otherTab, "Bo");
+    await openCouponWith(otherTab, "Bo");
 
     const friend = await visit(link);
     await join(friend, "Anna");
@@ -98,8 +111,8 @@ test("keeps the order when someone else joins a listed coupon", async ({
     ]);
 });
 
-test("lists someone who joined since the coupon was listed", async ({ page }) => {
-    await couponWith(page, "Oscar");
+test("lists someone who joined since the coupon was listed", async ({ page, openCouponWith }) => {
+    await openCouponWith(page, "Oscar");
     await page.goto("/");
     await coupons(page).getByRole("link").click();
     await join(page, "Anna");
@@ -118,8 +131,8 @@ for (const [situation, change, message] of [
     ],
     ["Svenska Spel doesn't answer", (fake) => fake.goDown("silence"), "Hämtar omgången …"],
 ] satisfies [string, (fake: FakeSvenskaSpel) => void, string][]) {
-    test(`lists coupons when ${situation}`, async ({ page, svenskaSpel }) => {
-        await couponWith(page, "Oscar");
+    test(`lists coupons when ${situation}`, async ({ page, svenskaSpel, openCouponWith }) => {
+        await openCouponWith(page, "Oscar");
         change(svenskaSpel);
 
         await page.goto("/");
@@ -129,9 +142,9 @@ for (const [situation, change, message] of [
     });
 }
 
-test("leaves out a coupon that can't be found", async ({ page }) => {
-    const gone = await couponWith(page, "Oscar");
-    await couponWith(page, "Anna");
+test("leaves out a coupon that can't be found", async ({ page, openCouponWith }) => {
+    const gone = await openCouponWith(page, "Oscar");
+    await openCouponWith(page, "Anna");
     await loseCoupon(page, gone);
 
     await page.goto("/");
@@ -139,8 +152,11 @@ test("leaves out a coupon that can't be found", async ({ page }) => {
     await expect(coupons(page)).toHaveText(["Stryktipset v 52 Anna"]);
 });
 
-test("shows no empty list when its only coupon can't be found", async ({ page }) => {
-    const gone = await couponWith(page, "Oscar");
+test("shows no empty list when its only coupon can't be found", async ({
+    page,
+    openCouponWith,
+}) => {
+    const gone = await openCouponWith(page, "Oscar");
     await loseCoupon(page, gone);
 
     await page.goto("/");
@@ -149,9 +165,9 @@ test("shows no empty list when its only coupon can't be found", async ({ page })
     await expect(heading(page)).toBeHidden();
 });
 
-test("still links to a coupon that couldn't be fetched", async ({ page }) => {
-    const unreachable = await couponWith(page, "Oscar");
-    await couponWith(page, "Anna");
+test("still links to a coupon that couldn't be fetched", async ({ page, openCouponWith }) => {
+    const unreachable = await openCouponWith(page, "Oscar");
+    await openCouponWith(page, "Anna");
     await page.route(`**/_server/**${idIn(unreachable)}*`, (route) => route.abort());
 
     await page.goto("/");
