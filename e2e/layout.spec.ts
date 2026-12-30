@@ -1,28 +1,20 @@
-import type { Page } from "@playwright/test";
-
 import {
-    createCoupon,
+    agreed,
+    createCouponAs,
     expectSaved,
     expectVotes,
+    failSaves,
+    holdOdds,
     holdSaves,
     join,
-    matchArticle,
+    matchPlaces,
     NEWCASTLE,
     numbersExplanation,
-    onSave,
     removeParticipant,
     signButton,
 } from "./couponPage";
 import { expect } from "./fixtures";
 import { test } from "./twoPeople";
-
-/** Where every match is on the page, however far it is scrolled. */
-const places = (page: Page) =>
-    page.evaluate<number[]>(
-        `[...document.querySelectorAll("article")].map((match) => match.getBoundingClientRect().y + scrollY)`,
-    );
-
-const agreed = (page: Page) => matchArticle(page, NEWCASTLE).getByText("Alla eniga");
 
 // Whatever can appear after the matches do has to be added here. A narrow phone, where a heading
 // and "Alla eniga" don't fit on one line, and a computer.
@@ -32,20 +24,16 @@ for (const width of [360, 1280]) {
         friend,
     }) => {
         await page.setViewportSize({ width, height: 640 });
-        const { promise: oddsReleased, resolve: releaseOdds } = Promise.withResolvers<void>();
-        await page.route("**/*fetchCouponOdds*", async (route) => {
-            await oddsReleased;
-            await route.continue();
-        });
+        const odds = await holdOdds(page);
         await page.reload();
         await expect(page.getByRole("article")).toHaveCount(13);
         await expect(page.getByText("av 13 matcher").first()).toBeVisible();
-        const before = await places(page);
+        const before = await matchPlaces(page);
         const expectInPlace = async (when: string) =>
-            expect(await places(page), when).toEqual(before);
+            expect(await matchPlaces(page), when).toEqual(before);
         const buttons = (match: number) => page.getByRole("article").nth(match).getByRole("button");
 
-        releaseOdds();
+        odds.release();
         await expect(numbersExplanation(page)).toBeVisible();
         await expectInPlace("the odds have arrived");
 
@@ -55,30 +43,28 @@ for (const width of [360, 1280]) {
         await expectInPlace("a pick is being saved");
         saves.release();
         await expectSaved(page);
-        await page.unroute("**/_server/**");
 
         for (const name of ["Bo", "Cissi", "David", "Maja"]) {
             await join(friend, name);
-            await expect(friend.getByText(`Du är ${name}`, { exact: true })).toBeVisible();
             await signButton(friend, NEWCASTLE, "1").click();
             await expectVotes(page, NEWCASTLE, name, "1");
             await expectInPlace(`${name} has joined and picked`);
         }
-        await expect(agreed(page)).toBeVisible();
+        await expect(agreed(page, NEWCASTLE)).toBeVisible();
         await signButton(friend, NEWCASTLE, "X").click();
-        await expect(agreed(page)).toBeHidden();
+        await expect(agreed(page, NEWCASTLE)).toBeHidden();
         await expectInPlace("not everyone agrees any more");
         await removeParticipant(friend, "Maja");
         await expectVotes(page, NEWCASTLE, "Maja", "");
         await expectInPlace("someone has been removed");
 
         const failAndRetry = async (match: number, totals: string) => {
-            await onSave(page, (route) => route.abort());
+            const stopFailing = await failSaves(page);
             await buttons(match).first().click();
             await expect(page.getByRole("button", { name: "Försök igen" })).toBeVisible();
             await expect(page.locator("header")).toContainText(`${totals} matcher Inte sparat`);
             await expectInPlace(`a pick isn't saved, with ${totals}`);
-            await page.unroute("**/_server/**");
+            await stopFailing();
             await page.getByRole("button", { name: "Försök igen" }).click();
             await expect(page.getByRole("alert")).toHaveCount(0);
             await expectInPlace(`the pick is saved after all, with ${totals}`);
@@ -100,10 +86,10 @@ test("the matches stay in place under one whose pick came too late", async ({
 }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     svenskaSpel.openRounds({ number: 4985, closesAt: deadline.closesAt });
-    await createCoupon(page);
-    await join(page, "Åsa");
+    await createCouponAs(page, "Åsa");
     // The message that the coupon is locked moves them all, but then nothing can be tapped.
-    const distances = async () => (await places(page)).map((place, index, all) => place - all[0]);
+    const distances = async () =>
+        (await matchPlaces(page)).map((place, index, all) => place - all[0]);
     const before = await distances();
     // So that the page doesn't know that the coupon is locked.
     await deadline.passOnServer();

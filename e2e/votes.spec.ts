@@ -1,6 +1,7 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 
 import {
+    agreed,
     createCoupon,
     expectSaved,
     expectSigns,
@@ -8,28 +9,20 @@ import {
     holdSaves,
     HULL,
     join,
-    matchArticle,
     NEWCASTLE,
     participantList,
     signButton,
 } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect } from "./fixtures";
-import { openCoupon, test } from "./twoPeople";
-
-const agreed = (page: Page, match: string) => matchArticle(page, match).getByText("Alla eniga");
+import { test } from "./twoPeople";
 
 /** What a button shows for someone who picked its sign, such as "Bo". */
 const chip = (button: Locator, label: string) =>
     button.getByText(label, { exact: true }).filter({ visible: true });
 
-test("each button shows who picked the sign, with you first", async ({
-    page,
-    friend,
-    browser,
-    baseURL,
-}) => {
-    const third = await openCoupon(browser, baseURL!, page.url());
+test("each button shows who picked the sign, with you first", async ({ page, friend, visit }) => {
+    const third = await visit(page.url());
     await join(third, "Bosse");
     await signButton(third, NEWCASTLE, "1").click();
     await signButton(friend, NEWCASTLE, "1").click();
@@ -44,7 +37,6 @@ test("each button shows who picked the sign, with you first", async ({
     await expect(signButton(page, NEWCASTLE, "2")).toHaveAccessibleName("2 1,88 48 % av folket");
 
     for (const label of ["Ås", "Bo", "Bos"]) await expect(chip(home, label)).toBeVisible();
-    await third.close();
 });
 
 test("a participant has the same colour everywhere, whoever is looking", async ({
@@ -185,7 +177,6 @@ test("five participants on the same sign fit a phone", async ({ page, svenskaSpe
     const long = "Maximilianalexanderkristofferson";
     for (const name of [`${long}a`, `${long}b`, "Bosse", "Cissi", "Åsa"]) {
         await join(page, name);
-        await expect(page.getByText(`Du är ${name}`, { exact: true })).toBeVisible();
         await signButton(page, NEWCASTLE, "1").click();
         await expectSaved(page);
     }

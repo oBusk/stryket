@@ -2,12 +2,16 @@ import type { Page } from "@playwright/test";
 
 import {
     createCoupon,
+    createCouponAs,
     expectSaved,
     expectSigns,
     expectVotes,
+    holdOdds,
     join,
     matchArticle,
+    matchPlaces,
     NEWCASTLE,
+    returnToPage,
     signButton,
     signsOf,
 } from "./couponPage";
@@ -46,9 +50,6 @@ function countQuestions(page: Page): () => number {
     return () => asked;
 }
 
-const returnToPage = (page: Page) =>
-    page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
-
 test("new odds and Svenska folket appear without a reload", async ({ page, svenskaSpel }) => {
     await page.clock.install();
     svenskaSpel.openRounds(WEEK_52);
@@ -71,11 +72,7 @@ for (const width of [320, 412]) {
     }) => {
         await page.setViewportSize({ width, height: 740 });
         svenskaSpel.openRounds({ ...WEEK_52, odds: ["15,00", "10,50", "1,12"] });
-        const { promise: released, resolve: release } = Promise.withResolvers<void>();
-        await page.route("**/*fetchCouponOdds*", async (route) => {
-            await released;
-            await route.continue();
-        });
+        const held = await holdOdds(page);
         await createCoupon(page);
         await expect(page.getByRole("article")).toHaveCount(13);
         await expectNoValues(page);
@@ -84,24 +81,19 @@ for (const width of [320, 412]) {
         for (const sign of ["1", "X", "2"] as const)
             await signButton(page, NEWCASTLE, sign).click();
         await expectSaved(page);
-        const places = () =>
-            page
-                .getByRole("article")
-                .evaluateAll((all) => all.map((match) => match.getBoundingClientRect().top));
-        const before = await places();
+        const before = await matchPlaces(page);
 
-        release();
+        held.release();
 
         await expect(page.getByText("% av folket").filter({ visible: true })).toHaveCount(3 * 13);
         await expect(signButton(page, NEWCASTLE, "1")).toContainText("15,00");
-        expect(await places()).toEqual(before);
+        expect(await matchPlaces(page)).toEqual(before);
     });
 }
 
 test("new odds don't get in the way of a tap", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds(WEEK_52);
-    await createCoupon(page);
-    await join(page, "Åsa");
+    await createCouponAs(page, "Åsa");
     await expectFirstValues(page);
     await signButton(page, NEWCASTLE, "1").hover();
     await page.mouse.down();
@@ -192,8 +184,7 @@ test("a locked coupon asks until it gets an answer", async ({ page, svenskaSpel,
 for (const trouble of ["error", "silence"] as const) {
     test(`a coupon opens and works when Svenska Spel gives ${trouble}`, async ({
         page,
-        browser,
-        baseURL,
+        visit,
         svenskaSpel,
     }) => {
         await page.clock.install();
@@ -202,13 +193,11 @@ for (const trouble of ["error", "silence"] as const) {
         await expectFirstValues(page);
         svenskaSpel.goDown(trouble);
 
-        const friend = await browser.newPage({ baseURL });
-        await friend.goto(page.url());
+        const friend = await visit(page.url());
         await join(friend, "Bo");
         await signButton(friend, NEWCASTLE, "1").click();
         await expectSaved(friend);
         await expectVotes(page, NEWCASTLE, "Bo", "1");
-        await friend.close();
 
         // Someone who has odds on screen keeps them, until there are new ones. Nothing is said
         // about it.

@@ -1,4 +1,11 @@
-import { createCoupon, join } from "./couponPage";
+import {
+    createCoupon,
+    createCouponAs,
+    expectYouAre,
+    failSaves,
+    holdSaves,
+    join,
+} from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -9,28 +16,21 @@ test("joins with a new name, which the device remembers", async ({ page }) => {
     await expect(page.getByRole("article")).toHaveCount(13);
 
     await join(page, "  Åsa ");
-    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
+    await expectYouAre(page, "Åsa");
 
     await page.reload();
-    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
+    await expectYouAre(page, "Åsa");
 });
 
-test("a taken name selects that participant, whatever its case", async ({
-    page,
-    browser,
-    baseURL,
-}) => {
-    await createCoupon(page);
-    await join(page, "Åsa");
+test("a taken name selects that participant, whatever its case", async ({ page, visit }) => {
+    await createCouponAs(page, "Åsa");
 
-    const phone = await browser.newPage({ baseURL });
-    await phone.goto(page.url());
+    const phone = await visit(page.url());
     await join(phone, " åSA ");
 
-    await expect(phone.getByText("Du är Åsa", { exact: true })).toBeVisible();
+    await expectYouAre(phone, "Åsa");
     await phone.getByRole("button", { name: "Byt" }).click();
     await expect(phone.getByRole("dialog").getByRole("listitem")).toHaveText(["Åsa"]);
-    await phone.close();
 });
 
 test("a name of only spaces isn't accepted", async ({ page }) => {
@@ -47,25 +47,20 @@ test("a name of only spaces isn't accepted", async ({ page }) => {
 test("says so when joining fails, and keeps the name for another try", async ({ page }) => {
     await createCoupon(page);
     await page.getByRole("button", { name: "Ange ditt namn" }).click();
-    await page.route("**/_server/**", (route) => route.abort());
+    const stopFailing = await failSaves(page);
     await page.getByRole("textbox", { name: "Nytt namn" }).fill("Åsa");
     await page.getByRole("button", { name: "Gå med" }).click();
 
     await expect(page.getByRole("alert")).toHaveText("Det gick inte att gå med. Försök igen.");
 
-    await page.unroute("**/_server/**");
+    await stopFailing();
     await page.getByRole("button", { name: "Gå med" }).click();
-    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
+    await expectYouAre(page, "Åsa");
 });
 
 test("joining slowly doesn't override a change of mind", async ({ page }) => {
-    await createCoupon(page);
-    await join(page, "Åsa");
-    const { promise: released, resolve: release } = Promise.withResolvers<void>();
-    await page.route("**/_server/**", async (route) => {
-        await released;
-        await route.continue();
-    });
+    await createCouponAs(page, "Åsa");
+    const saves = await holdSaves(page);
 
     await page.getByRole("button", { name: "Byt" }).click();
     await page.getByRole("textbox", { name: "Nytt namn" }).fill("Bo");
@@ -73,12 +68,12 @@ test("joining slowly doesn't override a change of mind", async ({ page }) => {
     await expect(page.getByRole("dialog").getByRole("button", { name: "Åsa" })).toBeDisabled();
     await page.getByRole("button", { name: "Avbryt" }).click();
     const joined = page.waitForResponse("**/_server/**");
-    release();
+    saves.release();
     await (await joined).finished();
 
     await page.getByRole("button", { name: "Byt" }).click();
     await expect(page.getByRole("dialog").getByRole("button", { name: "Bo" })).toBeVisible();
-    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
+    await expectYouAre(page, "Åsa");
 });
 
 test("works for the visit when the browser blocks site data", async ({ page }) => {
@@ -91,7 +86,7 @@ test("works for the visit when the browser blocks site data", async ({ page }) =
     await expect(page.getByRole("article")).toHaveCount(13);
 
     await join(page, "Åsa");
-    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
+    await expectYouAre(page, "Åsa");
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Ange ditt namn" })).toBeVisible();
@@ -122,5 +117,5 @@ test("the keyboard doesn't cover the field for a name or its buttons", async ({
     for (const part of [field, ...buttons]) await expect(part).toBeInViewport({ ratio: 1 });
     // The names scroll, so that the last one can be reached too.
     await dialog.getByRole("button", { name: "Maja" }).click();
-    await expect(page.getByText("Du är Maja", { exact: true })).toBeVisible();
+    await expectYouAre(page, "Maja");
 });

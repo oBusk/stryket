@@ -27,6 +27,8 @@ interface MovableClock {
 }
 
 interface TestFixtures {
+    /** Opens an address on a device of its own, like another person's. */
+    visit: (url: string) => Promise<Page>;
     svenskaSpel: FakeSvenskaSpel;
     deadline: Deadline;
     cleanSlate: void;
@@ -100,6 +102,17 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
     // The address can change when the app is reset, so ask for it in every test.
     baseURL: async ({ server }, use) => use((await server.app.listen()).url.href),
+
+    visit: async ({ browser, baseURL }, use) => {
+        const visitors: Page[] = [];
+        await use(async (url) => {
+            const visitor = await browser.newPage({ baseURL });
+            visitors.push(visitor);
+            await visitor.goto(url);
+            return visitor;
+        });
+        for (const visitor of visitors) await visitor.close();
+    },
 
     /** Empties the app's storage and cache after each test. */
     cleanSlate: [

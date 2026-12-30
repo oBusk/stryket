@@ -4,15 +4,14 @@ import {
     createCoupon,
     editParticipant,
     expectSaved,
+    failSaves,
     join,
     NEWCASTLE,
     numbersExplanation,
-    onSave,
     signButton,
 } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
-import { openCoupon } from "./twoPeople";
 
 // The states that `pnpm screenshots` takes pictures of, see screenshots.ts. Two runs on the same
 // code have to give identical pictures, so nothing in them may depend on when they are taken.
@@ -59,7 +58,6 @@ async function fillInCoupon(page: Page): Promise<void> {
     await createCoupon(page);
     for (const [name, picks] of Object.entries(PROPOSALS)) {
         await join(page, name);
-        await expect(page.getByText(`Du är ${name}`, { exact: true })).toBeVisible();
         for (const [index, pick] of picks.split(" ").entries()) {
             const signs = page.getByRole("article").nth(index).getByRole("button");
             for (const sign of pick.replace("-", "")) await signs.nth("1X2".indexOf(sign)).click();
@@ -68,7 +66,6 @@ async function fillInCoupon(page: Page): Promise<void> {
         await expect(page.getByRole("alert")).toHaveCount(0);
     }
     await join(page, "Åsa");
-    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
     await expectOdds(page);
 }
 
@@ -85,7 +82,7 @@ test("start page without a round", async ({ page }) => {
     await takePictures(page, "start-no-round");
 });
 
-test("coupon", async ({ page, browser, baseURL, svenskaSpel }) => {
+test("coupon", async ({ page, visit, svenskaSpel }) => {
     svenskaSpel.openRounds(WEEK_52);
     await fillInCoupon(page);
     await takePictures(page, "coupon");
@@ -95,15 +92,14 @@ test("coupon", async ({ page, browser, baseURL, svenskaSpel }) => {
     await takeDialogPictures(page, "dialog-change-name");
     await changeName.getByRole("button", { name: "Avbryt" }).click();
 
-    const visitor = await openCoupon(browser, baseURL!, page.url());
+    const visitor = await visit(page.url());
     await expectOdds(visitor);
     await takePictures(visitor, "coupon-no-name");
     await visitor.getByRole("button", { name: "Ange ditt namn" }).click();
     await expect(visitor.getByRole("dialog")).toBeVisible();
     await takeDialogPictures(visitor, "dialog-choose-name");
-    await visitor.close();
 
-    await onSave(page, (route) => route.abort());
+    await failSaves(page);
     await signButton(page, NEWCASTLE, "2").click();
     await expect(page.getByRole("alert")).toContainText("Inte sparat");
     await takePictures(page, "coupon-unsaved");
