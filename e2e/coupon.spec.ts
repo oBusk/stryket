@@ -1,8 +1,12 @@
 import type { Page } from "@playwright/test";
+import type { TestHarness } from "wrangler";
 
 import { createCoupon, signsOf } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
+
+/** The ids of every coupon that has been created. */
+const createdCoupons = (app: TestHarness) => app.getWorker().listDurableObjectIds("Coupon");
 
 // Every question reaches the fake. Cloudflare's cache follows the real clock, so it would still
 // have a round whose deadline a test has moved past.
@@ -62,6 +66,7 @@ test("a double tap creates one coupon", async ({ page, svenskaSpel }) => {
 
 test("creates nothing once the round has closed, and says so", async ({
     page,
+    server,
     svenskaSpel,
     deadline,
 }) => {
@@ -75,10 +80,12 @@ test("creates nothing once the round has closed, and says so", async ({
 
     await expect(page.getByText("Nästa omgång har inte öppnat än.")).toBeVisible();
     await expect(page).toHaveURL("/");
+    expect(await createdCoupons(server.app)).toHaveLength(0);
 });
 
 test("shows the next round instead of creating a coupon for it unseen", async ({
     page,
+    server,
     svenskaSpel,
     deadline,
 }) => {
@@ -91,9 +98,11 @@ test("shows the next round instead of creating a coupon for it unseen", async ({
 
     await expect(page.locator("time")).toHaveAttribute("datetime", WEEK_52.closesAt);
     await expect(page).toHaveURL("/");
+    expect(await createdCoupons(server.app)).toHaveLength(0);
 
     await page.getByRole("button", { name: "Skapa kupong" }).click();
     await expect(page).toHaveURL(/\/kupong\//);
+    expect(await createdCoupons(server.app)).toHaveLength(1);
 });
 
 test("offers to try again when a new coupon can't be read", async ({ page, svenskaSpel }) => {

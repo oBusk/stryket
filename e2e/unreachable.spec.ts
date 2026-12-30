@@ -64,12 +64,17 @@ test("trying again in vain asks once more and says so again", async ({ page, sve
     await expect(message(page)).toBeVisible();
     const asked = svenskaSpel.requests;
 
-    svenskaSpel.goDown("silence");
+    const { promise: seen, resolve: haveSeen } = Promise.withResolvers<void>();
+    await page.route("**/_server/**", async (route) => {
+        await seen;
+        await route.continue();
+    });
     await retryButton(page).click();
 
     // Something happens at once, and there is nothing to tap while waiting.
     await expect(page.getByText("Hämtar omgången …")).toBeVisible();
     await expect(retryButton(page)).toBeHidden();
+    haveSeen();
     await expect(message(page)).toBeVisible();
     expect(svenskaSpel.requests).toBe(asked + 1);
 });

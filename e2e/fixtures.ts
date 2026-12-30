@@ -75,7 +75,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     svenskaSpel: ({ server }, use) => use(server.svenskaSpel),
 
     deadline: async ({ server, page }, use) => {
-        // A clock can only be moved if it was installed before the page loaded.
+        // Before the page loads, so that its timers follow the clock.
         await page.clock.install();
         const passOnServer = async () => {
             const app = await server.app.getWorker().getExport();
