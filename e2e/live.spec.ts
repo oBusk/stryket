@@ -14,6 +14,7 @@ import {
     renameParticipant,
     returnToPage,
     signButton,
+    SERVER_FUNCTIONS,
 } from "./couponPage";
 import { expect } from "./fixtures";
 import { test } from "./twoPeople";
@@ -293,7 +294,7 @@ test("a slow answer doesn't bring back someone who was removed since", async ({ 
     await removeParticipant(page, "Bo");
     await expect(participants(page)).toHaveText([/^Åsa/]);
 
-    const answered = page.waitForResponse("**/_server/**");
+    const answered = page.waitForResponse(SERVER_FUNCTIONS);
     release();
     await (await answered).finished();
     // Shown only once the page has handled the answer before it.

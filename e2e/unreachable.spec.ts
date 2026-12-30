@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { hold } from "./couponPage";
+import { hold, SERVER_FUNCTIONS } from "./couponPage";
 import { TROUBLES, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -63,7 +63,7 @@ test("trying again in vain asks once more and says so again", async ({ page, sve
     await expect(message(page)).toBeVisible();
     const asked = svenskaSpel.requests;
 
-    const answer = await hold(page, "**/_server/**");
+    const answer = await hold(page, SERVER_FUNCTIONS);
     await retryButton(page).click();
 
     // Something happens at once, and there is nothing to tap while waiting.

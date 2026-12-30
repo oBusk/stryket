@@ -5,6 +5,7 @@ import {
     failSaves,
     holdSaves,
     join,
+    SERVER_FUNCTIONS,
 } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
@@ -67,7 +68,7 @@ test("joining slowly doesn't override a change of mind", async ({ page }) => {
     await page.getByRole("button", { name: "Gå med" }).click();
     await expect(page.getByRole("dialog").getByRole("button", { name: "Åsa" })).toBeDisabled();
     await page.getByRole("button", { name: "Avbryt" }).click();
-    const joined = page.waitForResponse("**/_server/**");
+    const joined = page.waitForResponse(SERVER_FUNCTIONS);
     saves.release();
     await (await joined).finished();
 

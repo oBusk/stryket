@@ -2,27 +2,34 @@ import type { Page } from "@playwright/test";
 
 import {
     createCoupon,
-    createCouponAs,
     editParticipant,
     expectSaved,
     expectSigns,
     expectYouAre,
     failSaves,
+    join,
     loseAnswers,
     matchArticle,
     NEWCASTLE,
+    onSave,
     participants,
     signButton,
 } from "./couponPage";
 import type { FakeSvenskaSpel } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
-/** Creates a coupon for a round that closes at the given time, and joins it as Åsa. */
-async function createClosingCoupon(page: Page, svenskaSpel: FakeSvenskaSpel, closesAt: string) {
+/** Creates a coupon for a round that closes at the given time, and joins it if there is a name. */
+async function createClosingCoupon(
+    page: Page,
+    svenskaSpel: FakeSvenskaSpel,
+    closesAt: string,
+    name?: string,
+) {
     svenskaSpel.openRounds({ number: 4985, closesAt });
-    await createCouponAs(page, "Åsa");
+    await createCoupon(page);
     // The coupon has its own copy of the deadline, so the rest works without Svenska Spel.
     svenskaSpel.openRounds();
+    if (name) await join(page, name);
 }
 
 const expectLocked = (page: Page) =>
@@ -34,7 +41,7 @@ test("locks at the deadline without a reload, and can still be viewed", async ({
 }) => {
     // Keeps the real clock, to prove that a coupon locks by itself.
     const closesAt = Date.now() + 8_000;
-    await createClosingCoupon(page, svenskaSpel, new Date(closesAt).toISOString());
+    await createClosingCoupon(page, svenskaSpel, new Date(closesAt).toISOString(), "Åsa");
     await signButton(page, NEWCASTLE, "1").click();
     await expectSaved(page);
     await expect(page.getByText(/^Stänger /)).toBeVisible();
@@ -59,7 +66,7 @@ test("the server refuses a pick from a page whose clock is slow", async ({
     svenskaSpel,
     deadline,
 }) => {
-    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
+    await createClosingCoupon(page, svenskaSpel, deadline.closesAt, "Åsa");
     await signButton(page, NEWCASTLE, "1").click();
     await expectSaved(page);
     await deadline.passOnServer();
@@ -84,8 +91,8 @@ test("a pick that arrives after the deadline is removed", async ({
     svenskaSpel,
     deadline,
 }) => {
-    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
-    await page.route("**/_server/**", async (route) => {
+    await createClosingCoupon(page, svenskaSpel, deadline.closesAt, "Åsa");
+    await onSave(page, async (route) => {
         await deadline.pass(page);
         await route.continue();
     });
@@ -103,7 +110,7 @@ test("trying again after the deadline removes a pick that wasn't saved", async (
     svenskaSpel,
     deadline,
 }) => {
-    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
+    await createClosingCoupon(page, svenskaSpel, deadline.closesAt, "Åsa");
     const stopFailing = await failSaves(page);
     await signButton(page, NEWCASTLE, "1").click();
     await expect(page.getByRole("alert")).toContainText("Inte sparat");
@@ -122,7 +129,7 @@ test("trying again after the deadline keeps a pick that was saved without the pa
     svenskaSpel,
     deadline,
 }) => {
-    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
+    await createClosingCoupon(page, svenskaSpel, deadline.closesAt, "Åsa");
     const stopLosing = await loseAnswers(page);
     await signButton(page, NEWCASTLE, "1").click();
     await expect(page.getByRole("alert")).toContainText("Inte sparat");
@@ -145,7 +152,7 @@ test("the server refuses a new name from a page whose clock is slow", async ({
     svenskaSpel,
     deadline,
 }) => {
-    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
+    await createClosingCoupon(page, svenskaSpel, deadline.closesAt, "Åsa");
     await page.getByRole("button", { name: "Byt" }).click();
     await deadline.passOnServer();
 
@@ -171,7 +178,7 @@ test("someone on another device can still find their picks after the deadline", 
     svenskaSpel,
     deadline,
 }) => {
-    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
+    await createClosingCoupon(page, svenskaSpel, deadline.closesAt, "Åsa");
     await signButton(page, NEWCASTLE, "1").click();
     await expectSaved(page);
     const phone = await visit("about:blank");
@@ -197,7 +204,7 @@ test("a locked coupon can still be shared, and found again on the start page", a
         window.shared = [];
         navigator.share = async (data) => { window.shared.push(data.url); };
     `);
-    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
+    await createClosingCoupon(page, svenskaSpel, deadline.closesAt, "Åsa");
     const link = page.url();
     await signButton(page, NEWCASTLE, "1").click();
     await expectSaved(page);
@@ -220,8 +227,7 @@ test("asks for no name on a locked coupon that nobody joined", async ({
     svenskaSpel,
     deadline,
 }) => {
-    svenskaSpel.openRounds({ number: 4985, closesAt: deadline.closesAt });
-    await createCoupon(page);
+    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
     await expect(page.getByRole("button", { name: "Ange ditt namn" })).toBeVisible();
 
     await deadline.pass(page);
@@ -237,7 +243,7 @@ test("participants can't be changed after the deadline", async ({
     svenskaSpel,
     deadline,
 }) => {
-    await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
+    await createClosingCoupon(page, svenskaSpel, deadline.closesAt, "Åsa");
     const dialog = await editParticipant(page, "Åsa");
 
     await deadline.pass(page);
@@ -256,7 +262,7 @@ for (const change of ["rename", "removal"]) {
         svenskaSpel,
         deadline,
     }) => {
-        await createClosingCoupon(page, svenskaSpel, deadline.closesAt);
+        await createClosingCoupon(page, svenskaSpel, deadline.closesAt, "Åsa");
         const dialog = await editParticipant(page, "Åsa");
         await deadline.passOnServer();
 

@@ -42,9 +42,10 @@ export async function join(page: Page, name: string): Promise<void> {
     await page.getByRole("button", { name: /^(Ange ditt namn|Byt)$/ }).click();
     await page.getByRole("textbox", { name: "Nytt namn" }).fill(name);
     await page.getByRole("button", { name: "Gå med" }).click();
-    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
     // Whatever the case, since the participant who has the name may write it in another way.
-    await expect(page.getByText(`Du är ${name}`, { exact: false })).toBeVisible();
+    const you = new RegExp(`^Du är ${RegExp.escape(name.trim())}$`, "i");
+    await expect(page.getByText(you)).toBeVisible();
 }
 
 /** Waits until the page says that this is who you are. */
@@ -92,7 +93,8 @@ async function chosenSigns(page: Page, match: string): Promise<string> {
     return (await chosen.allInnerTexts()).map((text) => text.trim()[0]).join("");
 }
 
-const SERVER_FUNCTIONS = "**/_server/**";
+/** Everything the page asks the server for or sends to it, apart from the live connection. */
+export const SERVER_FUNCTIONS = "**/_server/**";
 const isSave = (request: Request) => request.method() === "POST";
 
 /**
@@ -108,7 +110,10 @@ export async function onSave(page: Page, handle: (route: Route) => unknown) {
 /** Makes saving fail, until the returned function is called. */
 export const failSaves = (page: Page) => onSave(page, (route) => route.abort());
 
-/** Saves everything, but the page never hears of it until the returned function is called. */
+/**
+ * Lets everything be saved, but makes it look to the page as if it failed. The returned function
+ * makes answers arrive again.
+ */
 export const loseAnswers = (page: Page) =>
     onSave(page, async (route) => {
         await route.fetch();
