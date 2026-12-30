@@ -7,7 +7,11 @@ export default function Document(props: ParentProps) {
         <html lang="sv">
             <head>
                 <meta charset="utf-8" />
-                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                {/* The page gets smaller when the keyboard opens, so that it doesn't cover a dialog. */}
+                <meta
+                    name="viewport"
+                    content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+                />
                 <meta name="robots" content="noindex" />
                 {/* --color-sheet, for the browser's own bars. */}
                 <meta name="theme-color" content="#ccddf6" media="(prefers-color-scheme: light)" />

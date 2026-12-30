@@ -28,7 +28,7 @@ export function Dialog(
                 if (props.busy) event.preventDefault();
             }}
             onClose={() => props.onClose()}
-            class="m-auto w-full max-w-90 rounded-lg bg-sheet p-5 text-print backdrop:bg-backdrop"
+            class="m-auto w-full max-w-90 flex-col rounded-lg bg-sheet p-5 text-print backdrop:bg-backdrop open:flex"
         >
             <h2 id={headingId} class="text-2xl/7 font-bold wrap-anywhere">
                 {props.heading}

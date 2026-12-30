@@ -44,7 +44,9 @@ export function JoinDialog(props: {
             onClose={() => props.onClose()}
         >
             <Show when={props.participants.length > 0}>
-                <ul class="mt-3 chip-rows gap-2">
+                {/* Scrolls by itself when there is little room, as when the keyboard is open, so that
+                    the form stays in view. The padding leaves room for the focus outline. */}
+                <ul class="-mx-1.5 mt-1.5 -mb-1.5 chip-rows min-h-15 gap-2 overflow-y-auto p-1.5">
                     {/* By id, or a live update would replace a button that is being tapped. */}
                     <For each={props.participants} keyed={({ id }) => id}>
                         {(participant) => (
