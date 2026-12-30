@@ -70,9 +70,6 @@ function OpenRound(props: { onCreateFailed: () => void }) {
                 <>
                     <h2 class="text-3xl/9 font-bold">{roundName(open())}</h2>
                     <Deadline closesAt={open().closesAt} />
-                    <p class="mt-3">
-                        Alla med länken fyller i sitt eget förslag, och ni jämför match för match.
-                    </p>
                     <CreateCouponButton
                         roundNumber={open().number}
                         onFailed={props.onCreateFailed}

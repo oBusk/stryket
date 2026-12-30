@@ -22,21 +22,13 @@ test("the link preview names the game and week but no participants", async ({ pa
     expect(html).not.toContain("Åsa");
 });
 
-test("a coupon is hidden from search engines", async ({ page, request }) => {
-    await createCoupon(page);
-
-    const html = await (await request.get(page.url())).text();
-
-    expect(html).toContain('<meta name="robots" content="noindex">');
-});
-
 test("the tab is named after the coupon only while it's open", async ({ page }) => {
     await createCoupon(page);
     await expect(page).toHaveTitle("Stryktipset v 52");
 
     await page.goBack();
 
-    await expect(page).toHaveTitle("Stryket");
+    await expect(page).toHaveTitle("Stryket – jämför era förslag till Stryktipset");
 });
 
 /** Replaces the browser's share menu. `outcome` is what the script does when it's opened. */

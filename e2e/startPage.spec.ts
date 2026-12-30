@@ -60,10 +60,15 @@ test("gets only the page frame from the server", async ({ request, svenskaSpel }
     expect(svenskaSpel.requests).toBe(0);
 });
 
-test("is hidden from search engines", async ({ page }) => {
-    await page.goto("/");
+test("says what the app is for in the server's answer, also when no round is open", async ({
+    request,
+    svenskaSpel,
+}) => {
+    svenskaSpel.openRounds();
 
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+    const html = await (await request.get("/")).text();
+
+    expect(html).toContain("Tippa Stryktipset tillsammans.");
 });
 
 test("stops showing a round at its deadline, though the answer was just cached", async ({
