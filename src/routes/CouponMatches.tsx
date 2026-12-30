@@ -3,6 +3,7 @@ import { createUniqueId, For, Show } from "solid-js";
 import type { ShownParticipant } from "../coupon/participants";
 import { isAgreed, type ShownProposal } from "../coupon/proposal";
 import { type Match, type MatchOdds, type RoundOdds, type Sign, SIGNS } from "../round/round";
+import { BoxedSign } from "./BoxedSign";
 import { Chip } from "./Chip";
 
 const oddsFormat = new Intl.NumberFormat("sv-SE", {
@@ -162,25 +163,13 @@ function SignButton(props: {
             onClick={() => props.onTap()}
             class="group flex w-full cursor-pointer touch-manipulation flex-col text-left disabled:cursor-default"
         >
-            {/* What people have picked. A locked box is no longer white, as nobody can mark it. */}
             <span
                 class={[
-                    "relative isolate flex w-full grow items-center gap-1 overflow-hidden rounded-sm pt-1 pr-1 pb-2 pl-1.5 transition-colors duration-100 forced-colors:border",
-                    props.chosen ? "bg-print text-on-print" : "bg-box group-disabled:bg-box/50",
+                    "flex w-full grow items-center gap-1 pt-1 pr-1 pb-2 pl-1.5",
+                    props.chosen ? "sign-box-picked" : "sign-box",
                 ]}
             >
-                <Show when={props.chosen}>
-                    {/* Behind the sign and the names, so that it can be large and still leave them
-                        readable. */}
-                    <span
-                        data-testid="pencil-stroke"
-                        aria-hidden="true"
-                        class="absolute top-0.5 bottom-1.5 left-5 -z-1 w-18 -translate-x-1/2 pencil-stroke"
-                    />
-                </Show>
-                <span class="grid h-9 w-7 shrink-0 place-items-center text-3xl/none font-bold">
-                    {props.sign}
-                </span>
+                <BoxedSign sign={props.sign} picked={props.chosen} />
                 <Show when={props.voters.length > 0}>
                     <span class="sr-only">
                         {`Röster: ${props.voters.map(({ name }) => name).join(", ")}`}
@@ -201,10 +190,7 @@ function SignButton(props: {
                 <Show when={props.svenskaFolket !== undefined}>
                     <span
                         data-testid="svenska-folket-bar"
-                        class={[
-                            "absolute bottom-0 left-0 h-1",
-                            props.chosen ? "bg-on-print" : "bg-print",
-                        ]}
+                        class="absolute bottom-0 left-0 h-1 bg-current"
                         style={{ width: `${props.svenskaFolket}%` }}
                     />
                 </Show>

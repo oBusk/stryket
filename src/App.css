@@ -92,6 +92,19 @@
     @apply grid grid-cols-[fit-content(6rem)_minmax(0,1fr)_auto];
 }
 
+/* A box to mark a sign in. A locked one is no longer white, as nobody can mark it. */
+@utility sign-box-shape {
+    @apply relative isolate overflow-hidden rounded-sm transition-colors duration-100 forced-colors:border;
+}
+
+@utility sign-box {
+    @apply sign-box-shape bg-box group-disabled:bg-box/50;
+}
+
+@utility sign-box-picked {
+    @apply sign-box-shape bg-print text-on-print;
+}
+
 /* The logo's pencil stroke, which is drawn from the lower left when it appears. It can be given
    another pace with `duration-*` and `delay-*`. */
 @utility pencil-stroke {

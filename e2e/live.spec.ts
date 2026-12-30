@@ -224,13 +224,18 @@ test("the last change wins when two devices change the same pick", async ({ page
 
 test("offers to try again when the first connection fails", async ({ page, friend }) => {
     let refusing = true;
+    let attempts = 0;
     await page.routeWebSocket("**/live", (route) => {
+        attempts++;
         if (refusing) void route.close();
         else route.connectToServer();
     });
     await signButton(friend, NEWCASTLE, "1").click();
     await page.reload();
     await expect(page.getByRole("heading", { name: "Kupongen kunde inte hämtas" })).toBeVisible();
+    // Time for the page to connect again by itself, which would take the button away.
+    await page.waitForTimeout(500);
+    expect(attempts).toBe(1);
 
     refusing = false;
     await page.getByRole("button", { name: "Försök igen" }).click();

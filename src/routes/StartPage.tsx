@@ -1,6 +1,7 @@
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 
 import { SIGNS } from "../round/round";
+import { BoxedSign } from "./BoxedSign";
 import { browserOnly } from "./browserOnly";
 import { CurrentRound, FetchingRound } from "./CurrentRound";
 import { OpenedCoupons } from "./OpenedCoupons";
@@ -30,16 +31,8 @@ function SampleMatch() {
         <div aria-hidden="true" class="mt-5 grid grid-cols-3 gap-2">
             <For each={SIGNS}>
                 {(sign) => (
-                    <span
-                        class={[
-                            "relative isolate grid aspect-square place-items-center rounded-sm text-8xl/none font-bold",
-                            sign === "X" ? "bg-print text-on-print" : "bg-box",
-                        ]}
-                    >
-                        <Show when={sign === "X"}>
-                            <span class="absolute inset-0 -z-1 pencil-stroke delay-300 duration-500" />
-                        </Show>
-                        {sign}
+                    <span class={["aspect-square", sign === "X" ? "sign-box-picked" : "sign-box"]}>
+                        <BoxedSign large sign={sign} picked={sign === "X"} />
                     </span>
                 )}
             </For>
