@@ -1,6 +1,8 @@
 import type { ParentProps } from "solid-js";
 
+import { ABOUT_PATH } from "./aboutPath";
 import { PageHead } from "./PageHead";
+import { TextLink } from "./TextLink";
 
 /** What the app is, what it remembers and who made it. */
 export function AboutPage() {
@@ -9,7 +11,7 @@ export function AboutPage() {
             <PageHead
                 title="Om Stryket"
                 description="Vad Stryket är, hur det fungerar, vad som sparas och vem som har gjort det."
-                searchablePath="/om"
+                searchablePath={ABOUT_PATH}
             />
             <h1 class="text-3xl/9 font-bold">Om Stryket</h1>
             <p class="mt-3">
@@ -66,12 +68,4 @@ export function AboutPage() {
 
 function Heading(props: ParentProps) {
     return <h2 class="mt-8 text-2xl/7 font-bold">{props.children}</h2>;
-}
-
-function TextLink(props: ParentProps<{ href: string }>) {
-    return (
-        <a href={props.href} class="font-semibold underline">
-            {props.children}
-        </a>
-    );
 }

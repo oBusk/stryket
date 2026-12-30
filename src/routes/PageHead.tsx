@@ -8,8 +8,8 @@ const SITE = "https://stryket.obusk.se";
  * otherwise. Pages are hidden from search engines unless they ask not to be, so that a page with
  * people's names can't be found because someone forgot to hide it.
  *
- * Not in the Document: what is written there stays beside a page's own tags instead of being
- * replaced by them.
+ * Not in the Document: meta tags that are written there stay beside a page's own instead of
+ * being replaced by them.
  */
 export function DefaultHead() {
     useHead([

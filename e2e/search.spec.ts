@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon } from "./couponPage";
+import { createCoupon, loseCoupon } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -64,6 +64,24 @@ test("only the page on screen decides whether it is hidden", async ({ page }) =>
     await expect(page.getByRole("heading", { name: "Om Stryket" })).toBeVisible();
     await expect(robots(page)).toHaveAttribute("content", "index");
     await expect(canonical(page)).toHaveAttribute("href", `${SITE}/om`);
+});
+
+test("a page that turns out not to exist is hidden, though the one before it wasn't", async ({
+    page,
+}) => {
+    await createCoupon(page);
+    const coupon = page.url();
+    await page.goto("/");
+    const link = page.getByRole("listitem").getByRole("link", { name: "Stryktipset v 52" });
+    await expect(link).toBeVisible();
+    await expect(robots(page)).toHaveAttribute("content", "index");
+    await loseCoupon(page, coupon);
+
+    await link.click();
+
+    await expect(page.getByRole("heading", { name: "Kupongen finns inte" })).toBeVisible();
+    await expect(robots(page)).toHaveAttribute("content", "noindex");
+    await expect(canonical(page)).toHaveCount(0);
 });
 
 test("every page has an image for shared links", async ({ page, request }) => {

@@ -1,11 +1,13 @@
 import { For } from "solid-js";
 
 import { SIGNS } from "../round/round";
+import { ABOUT_PATH } from "./aboutPath";
 import { BoxedSign } from "./BoxedSign";
 import { browserOnly } from "./browserOnly";
 import { CurrentRound, FetchingRound } from "./CurrentRound";
 import { OpenedCoupons } from "./OpenedCoupons";
 import { PageHead } from "./PageHead";
+import { TextLink } from "./TextLink";
 
 const BrowserCurrentRound = browserOnly(CurrentRound);
 const BrowserOpenedCoupons = browserOnly(OpenedCoupons);
@@ -32,9 +34,7 @@ export function StartPage() {
             </section>
             <BrowserOpenedCoupons />
             <p class="mt-10">
-                <a href="/om" class="font-semibold underline">
-                    Om Stryket
-                </a>
+                <TextLink href={ABOUT_PATH}>Om Stryket</TextLink>
             </p>
         </main>
     );
