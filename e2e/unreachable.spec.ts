@@ -3,11 +3,9 @@ import type { Page } from "@playwright/test";
 import { TROUBLES, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
-// Every question reaches the fake, so that it can go down after it has answered once.
-test.use({ vars: { CACHE_SECONDS: 0 } });
-
-/** Longer than the app waits for Svenska Spel. */
-const GIVES_UP_WITHIN = { timeout: 15_000 };
+// Every question reaches the fake, so that it can go down after it has answered once. The app
+// soon gives up on an answer, so that the tests don't have to wait for it.
+test.use({ vars: { CACHE_SECONDS: 0, ANSWER_WITHIN_SECONDS: 1 } });
 
 const message = (page: Page) =>
     page.getByText("Vi når inte Svenska Spel just nu, så det går inte att skapa en kupong.");
@@ -23,7 +21,7 @@ for (const trouble of TROUBLES) {
 
         await page.goto("/");
 
-        await expect(message(page)).toBeVisible(GIVES_UP_WITHIN);
+        await expect(message(page)).toBeVisible();
         await expect(noRoundOpen(page)).toBeHidden();
         await expect(createButton(page)).toBeHidden();
 
@@ -46,7 +44,7 @@ for (const trouble of TROUBLES) {
 
         await createButton(page).click();
 
-        await expect(message(page)).toBeVisible(GIVES_UP_WITHIN);
+        await expect(message(page)).toBeVisible();
         await expect(noRoundOpen(page)).toBeHidden();
         await expect(createButton(page)).toBeHidden();
         await expect(page).toHaveURL("/");
@@ -72,6 +70,6 @@ test("trying again in vain asks once more and says so again", async ({ page, sve
     // Something happens at once, and there is nothing to tap while waiting.
     await expect(page.getByText("Hämtar omgången …")).toBeVisible();
     await expect(retryButton(page)).toBeHidden();
-    await expect(message(page)).toBeVisible(GIVES_UP_WITHIN);
+    await expect(message(page)).toBeVisible();
     expect(svenskaSpel.requests).toBe(asked + 1);
 });

@@ -8,9 +8,6 @@ import {
     type Sign,
 } from "./round";
 
-/** How long Svenska Spel gets to answer. */
-const ANSWER_WITHIN_MS = 10_000;
-
 // The fields we use from Svenska Spel's undocumented API.
 
 /** Answers about the rounds that are open. */
@@ -57,6 +54,8 @@ export interface SvenskaSpelApi {
     baseUrl: string;
     /** How long an answer is reused, so that a busy evening is still only a few calls. */
     cacheSeconds: number;
+    /** How long Svenska Spel gets to answer. */
+    answerWithinSeconds: number;
 }
 
 /** The current round according to Svenska Spel, see {@link parseCurrentRound}. */
@@ -83,7 +82,7 @@ export function fetchOdds(
  * centre shares it for a while, or at most for as many seconds as `usableFor` says.
  */
 async function fetchCached<Answer, T>(
-    { baseUrl, cacheSeconds }: SvenskaSpelApi,
+    { baseUrl, cacheSeconds, answerWithinSeconds }: SvenskaSpelApi,
     path: string,
     read: (answer: Answer) => T,
     usableFor: (value: T) => number = () => Infinity,
@@ -93,7 +92,9 @@ async function fetchCached<Answer, T>(
     const cached = await cache.match(url);
     if (cached) return cached.json<T>();
 
-    const response = await fetch(url, { signal: AbortSignal.timeout(ANSWER_WITHIN_MS) });
+    const response = await fetch(url, {
+        signal: AbortSignal.timeout(answerWithinSeconds * 1_000),
+    });
     if (!response.ok) throw new Error(`Svenska Spel answered ${response.status} for ${path}`);
     const value = read(await response.json<Answer>());
     const maxAge = Math.min(cacheSeconds, usableFor(value));
