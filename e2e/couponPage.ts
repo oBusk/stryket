@@ -1,4 +1,4 @@
-import { expect, type Page, type Route } from "@playwright/test";
+import { expect, type Page, type Request, type Route } from "@playwright/test";
 
 export const NEWCASTLE = "Newcastle – Manchester City";
 export const HULL = "Hull – Liverpool";
@@ -8,6 +8,12 @@ export async function createCoupon(page: Page): Promise<void> {
     await page.goto("/");
     await page.getByRole("button", { name: "Skapa kupong" }).click();
     await page.waitForURL("/kupong/*");
+}
+
+/** Creates a coupon and joins it with a name. */
+export async function createCouponAs(page: Page, name: string): Promise<void> {
+    await createCoupon(page);
+    await join(page, name);
 }
 
 /** The part of a coupon's address that tells it from others. */
@@ -37,7 +43,14 @@ export async function join(page: Page, name: string): Promise<void> {
     await page.getByRole("textbox", { name: "Nytt namn" }).fill(name);
     await page.getByRole("button", { name: "Gå med" }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
+    // Whatever the case, since the participant who has the name may write it in another way.
+    const you = new RegExp(`^Du är ${RegExp.escape(name.trim())}$`, "i");
+    await expect(page.getByText(you)).toBeVisible();
 }
+
+/** Waits until the page says that this is who you are. */
+export const expectYouAre = (page: Page, name: string) =>
+    expect(page.getByText(`Du är ${name}`, { exact: true })).toBeVisible();
 
 /** The list of participants, with its heading. */
 export const participantList = (page: Page) => page.getByRole("region", { name: "Deltagare" });
@@ -80,24 +93,66 @@ async function chosenSigns(page: Page, match: string): Promise<string> {
     return (await chosen.allInnerTexts()).map((text) => text.trim()[0]).join("");
 }
 
-/** Decides what happens to everything the page sends to be saved. */
-export async function onSave(page: Page, handle: (route: Route) => unknown): Promise<void> {
-    await page.route("**/_server/**", (route) =>
-        route.request().method() === "POST" ? handle(route) : route.continue(),
-    );
+/** Everything the page asks the server for or sends to it, apart from the live connection. */
+export const SERVER_FUNCTIONS = "**/_server/**";
+const isSave = (request: Request) => request.method() === "POST";
+
+/**
+ * Decides what happens to everything the page sends to be saved. Returns a function that makes
+ * saving work as usual again.
+ */
+export async function onSave(page: Page, handle: (route: Route) => unknown) {
+    const handler = (route: Route) => (isSave(route.request()) ? handle(route) : route.continue());
+    await page.route(SERVER_FUNCTIONS, handler);
+    return () => page.unroute(SERVER_FUNCTIONS, handler);
 }
 
-/** Holds everything the page sends, until `release` lets it and all that follows through. */
-export async function holdSaves(page: Page) {
+/** Makes saving fail, until the returned function is called. */
+export const failSaves = (page: Page) => onSave(page, (route) => route.abort());
+
+/**
+ * Lets everything be saved, but makes it look to the page as if it failed. The returned function
+ * makes answers arrive again.
+ */
+export const loseAnswers = (page: Page) =>
+    onSave(page, async (route) => {
+        await route.fetch();
+        await route.abort();
+    });
+
+/** Holds the page's requests to `url`, until `release` lets them and all that follow through. */
+export async function hold(page: Page, url: string, isHeld = (_request: Request) => true) {
     const { promise: released, resolve: release } = Promise.withResolvers<void>();
     let sent = 0;
-    await onSave(page, async (route) => {
-        sent++;
-        await released;
+    await page.route(url, async (route) => {
+        if (isHeld(route.request())) {
+            sent++;
+            await released;
+        }
         await route.continue();
     });
     return { release, sent: () => sent };
 }
+
+/** Holds everything the page sends to be saved. */
+export const holdSaves = (page: Page) => hold(page, SERVER_FUNCTIONS, isSave);
+
+/** Holds the odds and Svenska folket. */
+export const holdOdds = (page: Page) => hold(page, "**/*fetchCouponOdds*");
+
+/** What the browser does when someone comes back to the page from another tab or app. */
+export const returnToPage = (page: Page) =>
+    page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
+
+/** Where every match is on the page, however far it is scrolled. */
+export const matchPlaces = (page: Page) =>
+    page.evaluate<number[]>(
+        `[...document.querySelectorAll("article")].map((match) => match.getBoundingClientRect().y + scrollY)`,
+    );
+
+/** What a match says when everyone who has picked it agrees. */
+export const agreed = (page: Page, match: string) =>
+    matchArticle(page, match).getByText("Alla eniga");
 
 /** Waits until exactly these signs, such as "1X", are chosen for a match. */
 export const expectSigns = (page: Page, match: string, signs: string) =>

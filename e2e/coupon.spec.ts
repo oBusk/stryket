@@ -13,8 +13,7 @@ test.use({ vars: { CACHE_SECONDS: 0 } });
 
 test("one tap creates a coupon that anyone with the link can see", async ({
     page,
-    browser,
-    baseURL,
+    visit,
     svenskaSpel,
 }) => {
     svenskaSpel.openRounds(WEEK_52);
@@ -24,15 +23,13 @@ test("one tap creates a coupon that anyone with the link can see", async ({
 
     await expect(page.getByRole("heading", { level: 1, name: "Stryktipset v 52" })).toBeVisible();
 
-    const friend = await browser.newPage({ baseURL });
-    await friend.goto(page.url());
+    const friend = await visit(page.url());
     await expect(friend.getByRole("heading", { level: 1, name: "Stryktipset v 52" })).toBeVisible();
     await expect(friend.getByText("Stänger lördag 26 december kl. 15.59")).toBeVisible();
     await expect(friend.getByRole("article")).toHaveCount(13);
     await expect(
         friend.getByRole("heading", { level: 2, name: "1. Newcastle – Manchester City" }),
     ).toBeVisible();
-    await friend.close();
 });
 
 test("goes back to the start page from a new coupon", async ({ page, svenskaSpel }) => {
@@ -203,8 +200,7 @@ test("keeps the heading visible while scrolling", async ({ page, svenskaSpel }) 
 
 test("a coupon keeps its round after Svenska Spel has moved on to the next", async ({
     page,
-    browser,
-    baseURL,
+    visit,
     svenskaSpel,
 }) => {
     svenskaSpel.openRounds(WEEK_52);
@@ -213,10 +209,8 @@ test("a coupon keeps its round after Svenska Spel has moved on to the next", asy
 
     const next = { number: 4986, closesAt: "2100-01-02T15:59:00+01:00", published: false };
     svenskaSpel.openRounds(next);
-    const startPage = await browser.newPage({ baseURL });
-    await startPage.goto("/");
+    const startPage = await visit("/");
     await expect(startPage.locator("time")).toHaveAttribute("datetime", next.closesAt);
-    await startPage.close();
 
     await page.reload();
     await expect(page.locator("time")).toHaveAttribute("datetime", WEEK_52.closesAt);

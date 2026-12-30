@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -26,20 +28,18 @@ test("says that the next round hasn't opened yet when none is open", async ({
 
 test("asks Svenska Spel once for visitors who come close together", async ({
     page,
-    browser,
-    baseURL,
+    visit,
     svenskaSpel,
 }) => {
     svenskaSpel.openRounds(WEEK_52);
-    const other = await browser.newPage({ baseURL });
+    const expectRound = (visitor: Page) =>
+        expect(visitor.getByRole("heading", { name: "Stryktipset v 52" })).toBeVisible();
 
-    for (const visitor of [page, other]) {
-        await visitor.goto("/");
-        await expect(visitor.getByRole("heading", { name: "Stryktipset v 52" })).toBeVisible();
-    }
+    await page.goto("/");
+    await expectRound(page);
+    await expectRound(await visit("/"));
 
     expect(svenskaSpel.requests).toBe(1);
-    await other.close();
 });
 
 test("says what the app is for without waiting for Svenska Spel", async ({

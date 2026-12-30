@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, idIn, join, loseCoupon } from "./couponPage";
+import { createCoupon, expectYouAre, idIn, join, loseCoupon } from "./couponPage";
 import { type FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -32,7 +32,7 @@ test("lists coupons opened on this device, the last opened first", async ({ page
 
     await coupons(page).nth(1).getByRole("link").click();
     await expect(page).toHaveURL(shared);
-    await expect(page.getByText("Du är Anna")).toBeVisible();
+    await expectYouAre(page, "Anna");
 
     await page.goBack();
     await expect(coupons(page)).toHaveText(["Stryktipset v 52 Oscar, Anna", "Stryktipset v 52 Bo"]);
@@ -40,13 +40,10 @@ test("lists coupons opened on this device, the last opened first", async ({ page
 
 test("lists a coupon that someone else created once it has been opened", async ({
     page,
-    browser,
-    baseURL,
+    visit,
 }) => {
     const link = await couponWith(page, "Oscar");
-    const friend = await browser.newPage({ baseURL });
-
-    await friend.goto("/");
+    const friend = await visit("/");
     await expect(friend.getByRole("button", { name: "Skapa kupong" })).toBeVisible();
     await expect(heading(friend)).toBeHidden();
 
@@ -54,7 +51,6 @@ test("lists a coupon that someone else created once it has been opened", async (
     await expect(friend.getByRole("article")).toHaveCount(13);
     await friend.goto("/");
     await expect(coupons(friend)).toHaveText(["Stryktipset v 52 Oscar"]);
-    await friend.close();
 });
 
 test("doesn't list a coupon that was left before anyone joined", async ({ page }) => {
@@ -69,14 +65,11 @@ test("doesn't list a coupon that was left before anyone joined", async ({ page }
 
 test("lists an empty coupon once someone else joins it while it is open", async ({
     page,
-    browser,
-    baseURL,
+    visit,
 }) => {
     const link = await couponWith(page);
-    const friend = await browser.newPage({ baseURL });
-    await friend.goto(link);
+    const friend = await visit(link);
     await join(friend, "Anna");
-    await friend.close();
     await expect(page.getByText("Anna", { exact: true }).first()).toBeVisible();
 
     await page.goto("/");
@@ -87,17 +80,14 @@ test("lists an empty coupon once someone else joins it while it is open", async 
 test("keeps the order when someone else joins a listed coupon", async ({
     page,
     context,
-    browser,
-    baseURL,
+    visit,
 }) => {
     const link = await couponWith(page, "Oscar");
     const otherTab = await context.newPage();
     await couponWith(otherTab, "Bo");
 
-    const friend = await browser.newPage({ baseURL });
-    await friend.goto(link);
+    const friend = await visit(link);
     await join(friend, "Anna");
-    await friend.close();
     await expect(page.getByText("Anna", { exact: true }).first()).toBeVisible();
 
     await otherTab.goto("/");

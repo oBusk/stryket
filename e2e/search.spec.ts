@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, join, loseCoupon } from "./couponPage";
+import { createCoupon, createCouponAs, loseCoupon } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -69,8 +69,7 @@ test("only the page on screen decides whether it is hidden", async ({ page }) =>
 test("a page that turns out not to exist is hidden, though the one before it wasn't", async ({
     page,
 }) => {
-    await createCoupon(page);
-    await join(page, "Oscar");
+    await createCouponAs(page, "Oscar");
     const coupon = page.url();
     await page.goto("/");
     const link = page.getByRole("listitem").getByRole("link", { name: "Stryktipset v 52" });

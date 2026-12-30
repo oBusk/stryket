@@ -3,10 +3,12 @@ import {
     expectSaved,
     expectSigns,
     expectVotes,
+    expectYouAre,
+    failSaves,
     holdSaves,
     join,
+    loseAnswers,
     NEWCASTLE,
-    onSave,
     participants,
     removeParticipant,
     renameParticipant,
@@ -26,11 +28,11 @@ test("anyone can rename a participant, who keeps their picks and is remembered",
 
     await expect(dialog).toBeHidden();
     await expectVotes(page, NEWCASTLE, "Bosse", "1");
-    await expect(friend.getByText("Du är Bosse", { exact: true })).toBeVisible();
+    await expectYouAre(friend, "Bosse");
     await expectSigns(friend, NEWCASTLE, "1");
 
     await friend.reload();
-    await expect(friend.getByText("Du är Bosse", { exact: true })).toBeVisible();
+    await expectYouAre(friend, "Bosse");
     await expectSigns(friend, NEWCASTLE, "1");
 });
 
@@ -40,18 +42,18 @@ test("a name that is taken is refused, whatever its case", async ({ page, friend
     await expect(dialog.getByRole("alert")).toHaveText(
         "Någon annan på kupongen heter redan så. Välj ett annat namn.",
     );
-    await expect(friend.getByText("Du är Bo", { exact: true })).toBeVisible();
+    await expectYouAre(friend, "Bo");
 
     await dialog.getByRole("textbox", { name: "Namn" }).fill("Bosse");
     await dialog.getByRole("button", { name: "Spara" }).click();
     await expect(dialog).toBeHidden();
-    await expect(friend.getByText("Du är Bosse", { exact: true })).toBeVisible();
+    await expectYouAre(friend, "Bosse");
 });
 
 test("the case of a name can be changed", async ({ page, friend }) => {
     await renameParticipant(page, "Bo", "BO");
 
-    await expect(friend.getByText("Du är BO", { exact: true })).toBeVisible();
+    await expectYouAre(friend, "BO");
 });
 
 test("a live update doesn't replace the name being typed", async ({ page, friend }) => {
@@ -68,15 +70,15 @@ test("says so when renaming fails, and keeps the name for another try", async ({
     page,
     friend,
 }) => {
-    await onSave(page, (route) => route.abort());
+    const stopFailing = await failSaves(page);
     const dialog = await renameParticipant(page, "Bo", "Bosse");
 
     await expect(dialog.getByRole("alert")).toHaveText("Det gick inte att byta namn. Försök igen.");
 
-    await page.unroute("**/_server/**");
+    await stopFailing();
     await dialog.getByRole("button", { name: "Spara" }).click();
     await expect(dialog).toBeHidden();
-    await expect(friend.getByText("Du är Bosse", { exact: true })).toBeVisible();
+    await expectYouAre(friend, "Bosse");
 });
 
 test("removing asks first, and names the person", async ({ page, friend }) => {
@@ -113,20 +115,20 @@ test("someone who is removed is asked for their name again, also on a later visi
     }
 
     await join(friend, "Bo");
-    await expect(friend.getByText("Du är Bo", { exact: true })).toBeVisible();
+    await expectYouAre(friend, "Bo");
     await expect(friend.getByText("Du är inte längre med på kupongen.")).toHaveCount(0);
     await signButton(friend, NEWCASTLE, "X").click();
     await expectVotes(page, NEWCASTLE, "Bo", "X");
 });
 
 test("says so when removing fails, and can try again", async ({ page, friend }) => {
-    await onSave(page, (route) => route.abort());
+    const stopFailing = await failSaves(page);
     const dialog = await removeParticipant(page, "Bo");
 
     await expect(dialog.getByRole("alert")).toHaveText("Det gick inte att ta bort. Försök igen.");
     await expect(participants(friend)).toHaveCount(2);
 
-    await page.unroute("**/_server/**");
+    await stopFailing();
     await dialog.getByRole("button", { name: "Ta bort", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(participants(friend)).toHaveText([/^Åsa/]);
@@ -148,7 +150,7 @@ test("a long name can be edited on a phone without scrolling sideways", async ({
     await page.setViewportSize({ width: 320, height: 667 });
     const name = "Maximilianalexanderkristoffersonmaximilianalexander";
     await renameParticipant(page, "Bo", name);
-    await expect(friend.getByText(`Du är ${name}`)).toBeVisible();
+    await expectYouAre(friend, name);
 
     await expect(page.getByRole("button", { name: `Ändra ${name}` })).toBeVisible();
     expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(320);
@@ -194,18 +196,15 @@ test("a name can be changed back after a rename that was saved without the page 
     page,
     friend,
 }) => {
-    await onSave(page, async (route) => {
-        await route.fetch();
-        await route.abort();
-    });
+    const stopLosing = await loseAnswers(page);
     const dialog = await renameParticipant(page, "Bo", "Bosse");
     await expect(dialog.getByRole("alert")).toBeVisible();
-    await expect(friend.getByText("Du är Bosse", { exact: true })).toBeVisible();
-    await page.unroute("**/_server/**");
+    await expectYouAre(friend, "Bosse");
+    await stopLosing();
 
     await dialog.getByRole("textbox", { name: "Namn" }).fill("Bo");
     await dialog.getByRole("button", { name: "Spara" }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(friend.getByText("Du är Bo", { exact: true })).toBeVisible();
+    await expectYouAre(friend, "Bo");
 });

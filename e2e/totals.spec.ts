@@ -2,17 +2,18 @@ import type { Page } from "@playwright/test";
 
 import {
     createCoupon,
-    HULL,
+    createCouponAs,
+    failSaves,
     holdSaves,
+    HULL,
     join,
     NEWCASTLE,
-    onSave,
     participants,
     signButton,
 } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect } from "./fixtures";
-import { openCoupon, test } from "./twoPeople";
+import { test } from "./twoPeople";
 
 const heading = (page: Page) => page.locator("header");
 
@@ -59,8 +60,7 @@ test("everyone is listed with their full name and totals, which change live", as
 
 test("the cost uses the round's row price", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds({ ...WEEK_52, rowPrice: "2,00" });
-    await createCoupon(page);
-    await join(page, "Åsa");
+    await createCouponAs(page, "Åsa");
 
     await signButton(page, NEWCASTLE, "1").click();
     await signButton(page, NEWCASTLE, "X").click();
@@ -70,7 +70,7 @@ test("the cost uses the round's row price", async ({ page, svenskaSpel }) => {
 });
 
 test("the totals say when they include a pick that isn't saved", async ({ page, friend }) => {
-    await onSave(page, (route) => route.abort());
+    const stopFailing = await failSaves(page);
     await signButton(page, NEWCASTLE, "1").click();
 
     await expect(heading(page)).toContainText("1 rad 1 kr 1 av 13 matcher Inte sparat");
@@ -80,7 +80,7 @@ test("the totals say when they include a pick that isn't saved", async ({ page, 
     ]);
     await expect(participants(friend).last()).toHaveText("Åsa 0 rader 0 kr 0 av 13 matcher");
 
-    await page.unroute("**/_server/**");
+    await stopFailing();
     await page.getByRole("button", { name: "Försök igen" }).click();
 
     await expect(participants(friend).last()).toHaveText("Åsa 1 rad 1 kr 1 av 13 matcher");
@@ -97,28 +97,20 @@ test("without a name there are no totals of your own", async ({ page, svenskaSpe
     await expect(page.getByRole("heading", { name: "Deltagare" })).toBeHidden();
 });
 
-test("someone without a name sees everyone's totals", async ({
-    page,
-    friend,
-    browser,
-    baseURL,
-}) => {
+test("someone without a name sees everyone's totals", async ({ page, friend, visit }) => {
     await signButton(friend, NEWCASTLE, "1").click();
-    const viewer = await openCoupon(browser, baseURL!, page.url());
+    const viewer = await visit(page.url());
 
     await expect(participants(viewer)).toHaveText([
         "Åsa 0 rader 0 kr 0 av 13 matcher",
         "Bo 1 rad 1 kr 1 av 13 matcher",
     ]);
-    await viewer.close();
 });
 
 test("the largest totals fit a phone", async ({ page, svenskaSpel }) => {
     svenskaSpel.openRounds(WEEK_52);
     await page.setViewportSize({ width: 375, height: 667 });
-    await createCoupon(page);
-    await join(page, "Maximilianalexanderkristoffersonmaximilianalexander");
-    await expect(page.getByText("Du är Max")).toBeVisible();
+    await createCouponAs(page, "Maximilianalexanderkristoffersonmaximilianalexander");
 
     for (const sign of await page.getByRole("article").getByRole("button").all())
         await sign.click();

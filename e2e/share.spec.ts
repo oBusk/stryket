@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, join } from "./couponPage";
+import { createCoupon, createCouponAs } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -10,8 +10,7 @@ test.beforeEach(({ svenskaSpel }) => svenskaSpel.openRounds(WEEK_52));
 const shareStatus = (page: Page) => page.locator("header").getByRole("status");
 
 test("the link preview names the game and week but no participants", async ({ page, request }) => {
-    await createCoupon(page);
-    await join(page, "Åsa");
+    await createCouponAs(page, "Åsa");
 
     // Messenger reads the server's answer without running any script.
     const html = await (await request.get(page.url())).text();

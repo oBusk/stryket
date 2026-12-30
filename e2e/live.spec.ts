@@ -4,6 +4,7 @@ import {
     expectSaved,
     expectSigns,
     expectVotes,
+    expectYouAre,
     holdSaves,
     join,
     NEWCASTLE,
@@ -11,10 +12,12 @@ import {
     participants,
     removeParticipant,
     renameParticipant,
+    returnToPage,
     signButton,
+    SERVER_FUNCTIONS,
 } from "./couponPage";
 import { expect } from "./fixtures";
-import { openCoupon, test } from "./twoPeople";
+import { test } from "./twoPeople";
 
 const notConnected = (page: Page) => page.getByText("Ingen anslutning. Ansluter igen …");
 
@@ -56,18 +59,16 @@ async function controlConnection(page: Page) {
 test("a new participant appears among the names to choose from", async ({
     page,
     friend,
-    browser,
-    baseURL,
+    visit,
 }) => {
     await page.getByRole("button", { name: "Byt" }).click();
     const names = page.getByRole("dialog").getByRole("listitem");
     await expect(names).toHaveText(["Åsa", "Bo"]);
 
-    const third = await openCoupon(browser, baseURL!, friend.url());
+    const third = await visit(friend.url());
     await join(third, "Cia");
 
     await expect(names).toHaveText(["Åsa", "Bo", "Cia"]);
-    await third.close();
 });
 
 test("a live update doesn't get in the way of choosing a name", async ({ page, friend }) => {
@@ -79,7 +80,7 @@ test("a live update doesn't get in the way of choosing a name", async ({ page, f
     await expectVotes(page, NEWCASTLE, "Bo", "1");
     await page.mouse.up();
 
-    await expect(page.getByText("Du är Bo", { exact: true })).toBeVisible();
+    await expectYouAre(page, "Bo");
 });
 
 test("says when the connection is lost, and catches up when it is back", async ({
@@ -120,13 +121,11 @@ test("catches up at once when someone returns to the page", async ({ page, frien
     const connection = await controlConnection(page);
     // With the time standing still, neither regular checks nor new attempts happen.
     await page.clock.pauseAt(Date.now() + 60_000);
-    const returnToPage = () =>
-        page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
 
     connection.silence();
     await signButton(friend, NEWCASTLE, "1").click();
     await expectSaved(friend);
-    await returnToPage();
+    await returnToPage(page);
     await expectVotes(page, NEWCASTLE, "Bo", "1");
 
     await connection.lose();
@@ -134,7 +133,7 @@ test("catches up at once when someone returns to the page", async ({ page, frien
     await signButton(friend, NEWCASTLE, "X").click();
     await expectSaved(friend);
     connection.restore();
-    await returnToPage();
+    await returnToPage(page);
     await expectVotes(page, NEWCASTLE, "Bo", "1X");
 });
 
@@ -144,7 +143,7 @@ test("keeps a connection that answers", async ({ page, friend }) => {
     page.on("websocket", (socket) => sockets.push(socket));
     await page.reload();
     await expect.poll(() => sockets.length).toBe(1);
-    await expect(page.getByText("Du är Åsa")).toBeVisible();
+    await expectYouAre(page, "Åsa");
 
     for (let check = 0; check < 3; check++) {
         const answered = sockets[0].waitForEvent("framereceived");
@@ -251,17 +250,15 @@ test("joins and picks while the connection is lost", async ({ page, friend }) =>
 
     // Someone who is already on the coupon, with a pick this page hasn't heard of.
     await join(page, "Bo");
-    await expect(page.getByText("Du är Bo", { exact: true })).toBeVisible();
     await expectSigns(page, NEWCASTLE, "1");
 
     await join(page, "Cia");
-    await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
     await signButton(page, NEWCASTLE, "X").click();
     await expectVotes(friend, NEWCASTLE, "Cia", "X");
 
     connection.restore();
     await expectVotes(page, NEWCASTLE, "Bo", "1");
-    await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
+    await expectYouAre(page, "Cia");
     await expectSigns(page, NEWCASTLE, "X");
 });
 
@@ -270,7 +267,7 @@ test("renames and removes while the connection is lost", async ({ page, friend }
     await connection.lose();
 
     await renameParticipant(page, "Åsa", "Åse");
-    await expect(page.getByText("Du är Åse", { exact: true })).toBeVisible();
+    await expectYouAre(page, "Åse");
     await removeParticipant(page, "Bo");
     await expect(participants(page)).toHaveText([/^Åse \(du\)/]);
     await expect(participants(friend)).toHaveText([/^Åse/]);
@@ -292,12 +289,12 @@ test("a slow answer doesn't bring back someone who was removed since", async ({ 
         await route.fulfill({ response });
     });
     const dialog = await renameParticipant(page, "Bo", "Bosse");
-    await expect(friend.getByText("Du är Bosse", { exact: true })).toBeVisible();
+    await expectYouAre(friend, "Bosse");
     await dialog.getByRole("button", { name: "Avbryt" }).click();
     await removeParticipant(page, "Bo");
     await expect(participants(page)).toHaveText([/^Åsa/]);
 
-    const answered = page.waitForResponse("**/_server/**");
+    const answered = page.waitForResponse(SERVER_FUNCTIONS);
     release();
     await (await answered).finished();
     // Shown only once the page has handled the answer before it.
@@ -316,7 +313,6 @@ test("switching name while the connection is lost keeps what the others did here
     await signButton(page, NEWCASTLE, "1").click();
     await expectSaved(page);
     await join(page, "Cia");
-    await expect(page.getByText("Du är Cia", { exact: true })).toBeVisible();
     await signButton(page, NEWCASTLE, "X").click();
     await expectSaved(page);
 
