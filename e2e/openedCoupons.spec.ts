@@ -4,6 +4,10 @@ import { createCoupon, expectSigns, idIn, join, loseCoupon, signButton } from ".
 import { type FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
+// Every question reaches the fake, so that the start page shows at once that no round is open or
+// that Svenska Spel has gone down.
+test.use({ vars: { CACHE_SECONDS: 0 } });
+
 test.beforeEach(({ svenskaSpel }) => svenskaSpel.openRounds(WEEK_52));
 
 const heading = (page: Page) => page.getByRole("heading", { name: "Dina kuponger" });
@@ -148,16 +152,12 @@ for (const [situation, change, message] of [
     ["Svenska Spel doesn't answer", (fake) => fake.goDown("silence"), "Hämtar omgången …"],
 ] satisfies [string, (fake: FakeSvenskaSpel) => void, string][]) {
     test(`lists coupons when ${situation}`, async ({ page, svenskaSpel }) => {
-        // Closes soon, because until then the start page may show a cached answer.
-        const closesAt = Date.now() + 6_000;
-        svenskaSpel.openRounds({ number: 4985, closesAt: new Date(closesAt).toISOString() });
         await couponWith(page, "Oscar");
         change(svenskaSpel);
-        await page.waitForTimeout(closesAt - Date.now());
 
         await page.goto("/");
 
-        await expect(coupons(page)).toHaveText([/^Stryktipset v \d+ Oscar$/]);
+        await expect(coupons(page)).toHaveText(["Stryktipset v 52 Oscar"]);
         await expect(page.getByText(message)).toBeVisible();
     });
 }

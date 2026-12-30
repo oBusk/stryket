@@ -8,6 +8,7 @@ import { fetchCurrentRound, fetchOdds, type SvenskaSpelApi } from "./svenskaSpel
 const svenskaSpel = (): SvenskaSpelApi => ({
     baseUrl: env.SVENSKA_SPEL_URL,
     cacheSeconds: env.CACHE_SECONDS,
+    answerWithinSeconds: env.ANSWER_WITHIN_SECONDS,
 });
 
 /** The round that new coupons are for, or null when none is open. */

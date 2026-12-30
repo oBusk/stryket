@@ -95,18 +95,17 @@ for (const width of [360, 1280]) {
 test("the matches stay in place under one whose pick came too late", async ({
     page,
     svenskaSpel,
+    deadline,
 }) => {
     await page.setViewportSize({ width: 360, height: 640 });
-    // So that the page doesn't know that the coupon is locked.
-    await page.clock.install({ time: Date.now() - 60 * 60_000 });
-    const closesAt = Date.now() + 5_000;
-    svenskaSpel.openRounds({ number: 4985, closesAt: new Date(closesAt).toISOString() });
+    svenskaSpel.openRounds({ number: 4985, closesAt: deadline.closesAt });
     await createCoupon(page);
     await join(page, "Åsa");
     // The message that the coupon is locked moves them all, but then nothing can be tapped.
     const distances = async () => (await places(page)).map((place, index, all) => place - all[0]);
     const before = await distances();
-    await page.waitForTimeout(Math.max(0, closesAt - Date.now()));
+    // So that the page doesn't know that the coupon is locked.
+    await deadline.passOnServer();
 
     await signButton(page, NEWCASTLE, "1").click();
 

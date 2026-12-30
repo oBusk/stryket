@@ -1,8 +1,16 @@
 import type { Page } from "@playwright/test";
+import type { TestHarness } from "wrangler";
 
 import { createCoupon, signsOf } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
+
+/** The ids of every coupon that has been created. */
+const createdCoupons = (app: TestHarness) => app.getWorker().listDurableObjectIds("Coupon");
+
+// Every question reaches the fake. Cloudflare's cache follows the real clock, so it would still
+// have a round whose deadline a test has moved past.
+test.use({ vars: { CACHE_SECONDS: 0 } });
 
 /** Says what the numbers under the boxes are. */
 const explanation = (page: Page) => page.getByText(/^Under rutorna står/).filter({ visible: true });
@@ -56,37 +64,45 @@ test("a double tap creates one coupon", async ({ page, svenskaSpel }) => {
     expect(created).toHaveLength(1);
 });
 
-test("creates nothing once the round has closed, and says so", async ({ page, svenskaSpel }) => {
-    const closesAt = Date.now() + 5_000;
-    svenskaSpel.openRounds({ number: 4985, closesAt: new Date(closesAt).toISOString() });
+test("creates nothing once the round has closed, and says so", async ({
+    page,
+    server,
+    svenskaSpel,
+    deadline,
+}) => {
+    svenskaSpel.openRounds({ number: 4985, closesAt: deadline.closesAt });
     await page.goto("/");
     const button = page.getByRole("button", { name: "Skapa kupong" });
     await expect(button).toBeVisible();
 
-    await page.waitForTimeout(closesAt - Date.now());
+    await deadline.pass(page);
     await button.click();
 
     await expect(page.getByText("Nästa omgång har inte öppnat än.")).toBeVisible();
     await expect(page).toHaveURL("/");
+    expect(await createdCoupons(server.app)).toHaveLength(0);
 });
 
 test("shows the next round instead of creating a coupon for it unseen", async ({
     page,
+    server,
     svenskaSpel,
+    deadline,
 }) => {
-    const closing = { number: 4984, closesAt: new Date(Date.now() + 5_000).toISOString() };
-    svenskaSpel.openRounds(closing, WEEK_52);
+    svenskaSpel.openRounds({ number: 4984, closesAt: deadline.closesAt }, WEEK_52);
     await page.goto("/");
-    await expect(page.locator("time")).toHaveAttribute("datetime", closing.closesAt);
+    await expect(page.locator("time")).toHaveAttribute("datetime", deadline.closesAt);
 
-    await page.waitForTimeout(Date.parse(closing.closesAt) - Date.now());
+    await deadline.pass(page);
     await page.getByRole("button", { name: "Skapa kupong" }).click();
 
     await expect(page.locator("time")).toHaveAttribute("datetime", WEEK_52.closesAt);
     await expect(page).toHaveURL("/");
+    expect(await createdCoupons(server.app)).toHaveLength(0);
 
     await page.getByRole("button", { name: "Skapa kupong" }).click();
     await expect(page).toHaveURL(/\/kupong\//);
+    expect(await createdCoupons(server.app)).toHaveLength(1);
 });
 
 test("offers to try again when a new coupon can't be read", async ({ page, svenskaSpel }) => {
@@ -204,24 +220,19 @@ test("a coupon keeps its round after Svenska Spel has moved on to the next", asy
     baseURL,
     svenskaSpel,
 }) => {
-    // Closes soon, because until then the start page may show a cached answer.
-    const closing = { number: 4985, closesAt: new Date(Date.now() + 8_000).toISOString() };
-    svenskaSpel.openRounds(closing);
+    svenskaSpel.openRounds(WEEK_52);
     await createCoupon(page);
     const name = await page.getByRole("heading", { level: 1 }).innerText();
 
-    svenskaSpel.openRounds({ ...WEEK_52, number: 4986, published: false });
+    const next = { number: 4986, closesAt: "2100-01-02T15:59:00+01:00", published: false };
+    svenskaSpel.openRounds(next);
     const startPage = await browser.newPage({ baseURL });
-    await expect(async () => {
-        await startPage.goto("/");
-        await expect(startPage.locator("time")).toHaveAttribute("datetime", WEEK_52.closesAt, {
-            timeout: 1_000,
-        });
-    }).toPass({ timeout: 15_000 });
+    await startPage.goto("/");
+    await expect(startPage.locator("time")).toHaveAttribute("datetime", next.closesAt);
     await startPage.close();
 
     await page.reload();
-    await expect(page.locator("time")).toHaveAttribute("datetime", closing.closesAt);
+    await expect(page.locator("time")).toHaveAttribute("datetime", WEEK_52.closesAt);
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(signsOf(page, "Newcastle – Manchester City").first()).toContainText("4,00");
 });

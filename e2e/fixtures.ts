@@ -1,10 +1,34 @@
-import { test as base } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+import { test as base, type Page } from "@playwright/test";
 import { createTestHarness, type TestHarness } from "wrangler";
 
 import { FakeSvenskaSpel } from "./fakeSvenskaSpel";
 
+/** Longer than any test may take, so that no test gets there without moving a clock. */
+const DEADLINE_IN_MS = 60_000;
+
+/** A deadline that passes when the test says so. */
+export interface Deadline {
+    /** ISO 8601. */
+    closesAt: string;
+    /**
+     * Moves the clocks of the server and of these pages past the deadline. `page` is ready for
+     * it, but any other page needs `page.clock.install()` before it is loaded.
+     */
+    pass(...pages: Page[]): Promise<void>;
+    /** Leaves every page behind, like a device whose clock is slow. */
+    passOnServer(): Promise<void>;
+}
+
+/** The part of e2e/server.js that isn't the app. */
+interface MovableClock {
+    moveClock(ms: number): Promise<void>;
+}
+
 interface TestFixtures {
     svenskaSpel: FakeSvenskaSpel;
+    deadline: Deadline;
     cleanSlate: void;
 }
 
@@ -21,11 +45,22 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     server: [
         async ({ vars }, use) => {
             const svenskaSpel = new FakeSvenskaSpel();
+            const builtConfig = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8"));
             const app = createTestHarness({
                 workers: [
                     {
-                        configPath: "./dist/server/wrangler.json",
-                        vars: { ...vars, SVENSKA_SPEL_URL: await svenskaSpel.listen() },
+                        config: {
+                            ...builtConfig,
+                            // Loads the built app, and lets a test move its clock.
+                            main: "e2e/server.js",
+                            no_bundle: false,
+                            assets: { directory: "dist/client" },
+                            vars: {
+                                ...builtConfig.vars,
+                                ...vars,
+                                SVENSKA_SPEL_URL: await svenskaSpel.listen(),
+                            },
+                        },
                     },
                 ],
             });
@@ -38,6 +73,30 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     ],
 
     svenskaSpel: ({ server }, use) => use(server.svenskaSpel),
+
+    deadline: async ({ server, page }, use) => {
+        // Before the page loads, so that its timers follow the clock.
+        await page.clock.install();
+        const passOnServer = async () => {
+            const app = await server.app.getWorker().getExport();
+            await (app as unknown as MovableClock).moveClock(DEADLINE_IN_MS);
+        };
+        const passOnPage = async (page: Page) => {
+            // Playwright would install the clock now, which leaves timers that are running behind.
+            const native = "Function.prototype.toString.call(Date).includes('[native code]')";
+            if (await page.evaluate(native))
+                throw new Error("Call page.clock.install() before the page is loaded");
+            await page.clock.fastForward(DEADLINE_IN_MS);
+        };
+        await use({
+            closesAt: new Date(Date.now() + DEADLINE_IN_MS).toISOString(),
+            passOnServer,
+            async pass(...pages) {
+                await passOnServer();
+                for (const page of pages) await passOnPage(page);
+            },
+        });
+    },
 
     // The address can change when the app is reset, so ask for it in every test.
     baseURL: async ({ server }, use) => use((await server.app.listen()).url.href),

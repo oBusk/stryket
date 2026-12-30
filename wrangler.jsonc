@@ -17,6 +17,8 @@
         // How long an answer from Svenska Spel is reused. Browser tests that need new answers
         // shorten it.
         "CACHE_SECONDS": 60,
+        // How long Svenska Spel gets to answer. Browser tests that wait for it shorten it.
+        "ANSWER_WITHIN_SECONDS": 10,
     },
     // Previews don't inherit vars or bindings from production, see
     // https://developers.cloudflare.com/workers/previews/configuration/
@@ -24,6 +26,7 @@
         "vars": {
             "SVENSKA_SPEL_URL": "https://api.www.svenskaspel.se",
             "CACHE_SECONDS": 60,
+            "ANSWER_WITHIN_SECONDS": 10,
         },
     },
 }
