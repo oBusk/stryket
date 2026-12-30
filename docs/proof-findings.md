@@ -33,6 +33,6 @@ The reason is CPU time. The free plan allows 10 ms per request:
 
 ## Still unproven
 
-- **Svenska Spel over time.** Hourly checks are listed on the [proof page](https://stryket-proof.obusk.workers.dev). A block would change how rounds are fetched.
+- **Svenska Spel over time.** A block would change how rounds are fetched.
 - **Real phones**, including Messenger's built-in browser: live updates, and reconnecting after the phone has been locked.
 - **Messenger link previews.**

@@ -1,6 +1,7 @@
 {
     "name": "@obusk/stryket",
     "private": true,
+    "license": "MIT-0",
     "type": "module",
     "scripts": {
         "dev": "vite",
