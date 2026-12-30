@@ -12,10 +12,11 @@ import {
     signsOf,
 } from "./couponPage";
 import { type FakeRound, type FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel";
-import { expect, test } from "./fixtures";
+import { type Deadline, expect, test } from "./fixtures";
 
-// Every question reaches the fake, so that a new answer shows at once.
-test.use({ vars: { CACHE_SECONDS: 0 } });
+// Every question reaches the fake, so that a new answer shows at once. The app soon gives up on
+// an answer, so that the tests don't have to wait for it.
+test.use({ vars: { CACHE_SECONDS: 0, ANSWER_WITHIN_SECONDS: 1 } });
 
 const ASK_EVERY = "05:00";
 
@@ -138,13 +139,18 @@ test("picking doesn't ask for odds", async ({ page, svenskaSpel }) => {
     expect(asked()).toBe(0);
 });
 
-/** Creates a coupon that closes soon, and returns its round when it has. */
-async function createClosedCoupon(page: Page, svenskaSpel: FakeSvenskaSpel): Promise<FakeRound> {
-    const round = { number: 4985, closesAt: new Date(Date.now() + 6_000).toISOString() };
+/** Creates a coupon and lets it close. Returns its round. */
+async function createClosedCoupon(
+    page: Page,
+    svenskaSpel: FakeSvenskaSpel,
+    deadline: Deadline,
+): Promise<FakeRound> {
+    const round = { number: 4985, closesAt: deadline.closesAt };
     svenskaSpel.openRounds(round);
     await createCoupon(page);
     await expectFirstValues(page);
-    await expect(page.getByText("Kupongen är låst")).toBeVisible({ timeout: 8_000 });
+    await deadline.pass(page);
+    await expect(page.getByText("Kupongen är låst")).toBeVisible();
     return round;
 }
 
@@ -160,9 +166,9 @@ async function expectNoMoreQuestions(page: Page): Promise<void> {
 test("a locked coupon gets the final odds, and then stops asking", async ({
     page,
     svenskaSpel,
+    deadline,
 }) => {
-    await page.clock.install();
-    const round = await createClosedCoupon(page, svenskaSpel);
+    const round = await createClosedCoupon(page, svenskaSpel, deadline);
 
     // Svenska Spel's last numbers come a little after the deadline, so this answer isn't final.
     const early = page.waitForResponse("**/*fetchCouponOdds*");
@@ -178,9 +184,8 @@ test("a locked coupon gets the final odds, and then stops asking", async ({
     await expectNewValues(page);
 });
 
-test("a locked coupon asks until it gets an answer", async ({ page, svenskaSpel }) => {
-    await page.clock.install();
-    const round = await createClosedCoupon(page, svenskaSpel);
+test("a locked coupon asks until it gets an answer", async ({ page, svenskaSpel, deadline }) => {
+    const round = await createClosedCoupon(page, svenskaSpel, deadline);
     svenskaSpel.goDown("error");
     const failed = page.waitForResponse("**/*fetchCouponOdds*");
     await page.clock.fastForward(ASK_EVERY);
@@ -219,10 +224,9 @@ for (const trouble of ["error", "silence"] as const) {
         // Someone who has odds on screen keeps them, until there are new ones. Nothing is said
         // about it.
         const before = await page.locator("body").innerText();
-        const answered = page.waitForEvent("requestfinished", {
-            predicate: (request) => request.url().includes("fetchCouponOdds"),
-            timeout: 15_000,
-        });
+        const answered = page.waitForEvent("requestfinished", (request) =>
+            request.url().includes("fetchCouponOdds"),
+        );
         await page.clock.fastForward(ASK_EVERY);
         await answered;
         await expectFirstValues(page);

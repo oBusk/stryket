@@ -12,10 +12,13 @@ const BUILT_CONFIG = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8"
 const DEADLINE_IN_MS = 60_000;
 
 /** A deadline that passes when the test says so. */
-interface Deadline {
+export interface Deadline {
     /** ISO 8601. */
     closesAt: string;
-    /** Moves the clocks of the server and of these pages past the deadline. */
+    /**
+     * Moves the clocks of the server and of these pages past the deadline. `page` is ready for
+     * it, but any other page needs `page.clock.install()` before it is loaded.
+     */
     pass(...pages: Page[]): Promise<void>;
     /** Leaves every page behind, like a device whose clock is slow. */
     passOnServer(): Promise<void>;
@@ -79,12 +82,19 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
             const app = await server.app.getWorker().getExport();
             await (app as unknown as MovableClock).moveClock(DEADLINE_IN_MS);
         };
+        const passOnPage = async (page: Page) => {
+            // Playwright would install the clock now, which leaves timers that are running behind.
+            const native = "Function.prototype.toString.call(Date).includes('[native code]')";
+            if (await page.evaluate(native))
+                throw new Error("Call page.clock.install() before the page is loaded");
+            await page.clock.fastForward(DEADLINE_IN_MS);
+        };
         await use({
             closesAt: new Date(Date.now() + DEADLINE_IN_MS).toISOString(),
             passOnServer,
             async pass(...pages) {
                 await passOnServer();
-                for (const page of pages) await page.clock.fastForward(DEADLINE_IN_MS);
+                for (const page of pages) await passOnPage(page);
             },
         });
     },
