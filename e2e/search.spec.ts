@@ -60,7 +60,7 @@ test("only the page on screen decides whether it is hidden", async ({ page }) =>
     await expect(robots(page)).toHaveAttribute("content", "index");
     await expect(canonical(page)).toHaveAttribute("href", `${SITE}/`);
 
-    await page.getByRole("link", { name: "Om Stryket" }).click();
+    await page.getByRole("link", { name: "Läs mer" }).click();
     await expect(page.getByRole("heading", { name: "Om Stryket" })).toBeVisible();
     await expect(robots(page)).toHaveAttribute("content", "index");
     await expect(canonical(page)).toHaveAttribute("href", `${SITE}/om`);
