@@ -8,9 +8,9 @@ import { couponPath } from "./couponPath";
 export function OpenedCoupons() {
     return (
         // Hidden while it has no coupons, also when those it had can't be found.
-        <section class="mt-6 hidden has-[li]:block">
-            <h2 class="text-xl font-bold">Dina kuponger</h2>
-            <ul class="mt-2 grid gap-2">
+        <section class="mt-10 hidden has-[li]:block">
+            <h2 class="text-2xl/7 font-bold">Dina kuponger</h2>
+            <ul class="mt-3 grid gap-2">
                 <For each={openedCoupons()}>
                     {(id) => (
                         // One for each coupon, so that a problem with one doesn't affect the rest.
@@ -40,7 +40,10 @@ function OpenedCoupon(props: { couponId: string }) {
         <Show when={summary()}>
             {(found) => (
                 <CouponLink couponId={props.couponId}>
-                    {[found().roundName, found().names.join(", ")].filter(Boolean).join(" · ")}
+                    {found().roundName}{" "}
+                    <Show when={found().names.length > 0}>
+                        <span class="block font-normal text-lead">{found().names.join(", ")}</span>
+                    </Show>
                 </CouponLink>
             )}
         </Show>
@@ -52,7 +55,7 @@ function CouponLink(props: ParentProps<{ couponId: string }>) {
         <li>
             <a
                 href={couponPath(props.couponId)}
-                class="block rounded-lg bg-button p-3 font-semibold wrap-anywhere"
+                class="block rounded-sm bg-box px-4 py-3 font-semibold wrap-anywhere"
             >
                 {props.children}
             </a>

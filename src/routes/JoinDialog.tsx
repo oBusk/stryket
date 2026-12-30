@@ -1,12 +1,13 @@
 import { createSignal, For, Show } from "solid-js";
 
-import type { Participant } from "../coupon/proposal";
+import type { ShownParticipant } from "../coupon/participants";
+import { Chip } from "./Chip";
 import { Dialog } from "./Dialog";
 import { Problem } from "./Problem";
 
 /** Asks who you are: someone already on the coupon, or someone new. */
 export function JoinDialog(props: {
-    participants: Participant[];
+    participants: ShownParticipant[];
     onChoose: (participantId: string) => void;
     /** Whether the coupon is locked, which leaves only the names already on it. */
     locked: boolean;
@@ -43,22 +44,25 @@ export function JoinDialog(props: {
             onClose={() => props.onClose()}
         >
             <Show when={props.participants.length > 0}>
-                <ul class="mt-3 grid gap-2">
+                {/* Scrolls by itself when there is little room, as when the keyboard is open, so that
+                    the form stays in view. The padding leaves room for the focus outline. */}
+                <ul class="-mx-1.5 mt-1.5 -mb-1.5 chip-rows min-h-15 gap-2 overflow-y-auto p-1.5">
                     {/* By id, or a live update would replace a button that is being tapped. */}
                     <For each={props.participants} keyed={({ id }) => id}>
                         {(participant) => (
-                            <li>
+                            <li class="col-span-full grid grid-cols-subgrid">
                                 <button
                                     type="button"
                                     disabled={joining()}
                                     onClick={() => props.onChoose(participant().id)}
-                                    class="flex w-full items-center justify-between gap-2 rounded-lg bg-button p-3 text-left font-semibold wrap-anywhere disabled:opacity-60"
+                                    class="col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-sm bg-box px-4 py-3 text-left font-semibold wrap-anywhere text-lead disabled:cursor-default disabled:opacity-60"
                                 >
+                                    <Chip decorative participant={participant()} />
                                     {participant().name}
                                     <svg
                                         aria-hidden="true"
                                         viewBox="0 0 24 24"
-                                        class="size-5 shrink-0 fill-none stroke-current stroke-2"
+                                        class="size-5 fill-none stroke-print stroke-2"
                                     >
                                         <path d="m9 5 7 7-7 7" />
                                     </svg>
@@ -73,11 +77,9 @@ export function JoinDialog(props: {
                 fallback={<NoNewNames onClose={() => dialog.close()} />}
             >
                 <Show when={props.participants.length > 0}>
-                    <p class="mt-4 flex items-center gap-3 text-sm before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-                        eller
-                    </p>
+                    <p class="mt-5">eller</p>
                 </Show>
-                <form onSubmit={join} class="mt-4">
+                <form onSubmit={join} class="mt-3">
                     <label class="block">
                         <span class="font-semibold">Nytt namn</span>
                         <input
@@ -86,23 +88,15 @@ export function JoinDialog(props: {
                             pattern=".*\S.*"
                             title="Skriv ditt namn"
                             autocomplete="off"
-                            class="mt-1 w-full rounded-lg border-2 border-line p-3"
+                            class="mt-1.5 text-field"
                         />
                     </label>
                     <Problem text={failed() ? "Det gick inte att gå med. Försök igen." : ""} />
-                    <div class="mt-3 grid grid-cols-2 gap-2">
-                        <button
-                            type="button"
-                            onClick={() => dialog.close()}
-                            class="rounded-lg bg-button p-3 font-semibold"
-                        >
+                    <div class="mt-4 grid grid-cols-2 gap-2">
+                        <button type="button" onClick={() => dialog.close()} class="button-plain">
                             Avbryt
                         </button>
-                        <button
-                            type="submit"
-                            disabled={joining()}
-                            class="rounded-lg bg-brand p-3 font-semibold text-on-brand disabled:opacity-60"
-                        >
+                        <button type="submit" disabled={joining()} class="button-main">
                             Gå med
                         </button>
                     </div>
@@ -118,11 +112,7 @@ function NoNewNames(props: { onClose: () => void }) {
             <p role="status" class="mt-4">
                 Kupongen är låst, så det går inte att lägga till nya namn.
             </p>
-            <button
-                type="button"
-                onClick={() => props.onClose()}
-                class="mt-3 w-full rounded-lg bg-button p-3 font-semibold"
-            >
+            <button type="button" onClick={() => props.onClose()} class="mt-4 w-full button-plain">
                 Avbryt
             </button>
         </>

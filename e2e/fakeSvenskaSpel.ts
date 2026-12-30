@@ -16,6 +16,8 @@ export interface FakeRound {
     rowPrice?: string;
     /** Whether odds and Svenska folket are published yet. They are unless this is false. */
     published?: boolean;
+    /** Whether only the odds are missing, as they are a few weeks after the round. */
+    oddsGone?: boolean;
     /** The odds of the first match, for 1, X and 2, the way Svenska Spel writes them. */
     odds?: [string, string, string];
     /** Svenska folket for the first match, in percent for 1, X and 2. */
@@ -26,8 +28,9 @@ function signValues([one, x, two]: [string, string, string]) {
     return { one, x, two };
 }
 
-function drawEventsOf({ published = true, odds, svenskaFolket }: FakeRound): object[] {
+function drawEventsOf({ published = true, oddsGone, odds, svenskaFolket }: FakeRound): object[] {
     if (!published) return draw.drawEvents.map((e) => ({ ...e, odds: null, svenskaFolket: null }));
+    if (oddsGone) return draw.drawEvents.map((e) => ({ ...e, odds: null }));
     const [first, ...rest] = draw.drawEvents;
     return [
         {

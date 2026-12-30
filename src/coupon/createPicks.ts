@@ -2,6 +2,7 @@ import { createSignal, flush } from "solid-js";
 
 import type { Sign } from "../round/round";
 import { reconnect, savePick } from "./couponQuery";
+import type { ShownParticipant } from "./participants";
 import {
     type CouponState,
     type Participant,
@@ -62,11 +63,10 @@ export function createPicks(source: { couponId: () => string; state: () => Coupo
 
     return {
         /** What the screen shows of the participant's proposal. */
-        proposalOf(participant: Participant): ShownProposal {
+        proposalOf(participant: ShownParticipant): ShownProposal {
             const localPick = (match: number) => localPicks()[keyFor(participant.id, match)];
             return {
-                id: participant.id,
-                name: participant.name,
+                participant,
                 pickOf: (match) => shownPick(localPick(match), participant, match),
                 statusOf: (match) => localPick(match)?.status ?? "saved",
             };

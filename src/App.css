@@ -1,20 +1,120 @@
 @import "tailwindcss";
 
-/* Each colour has a light and a dark value, and follows the device's setting. */
+/* The page is a printed coupon, and the colours say who put something there:
+   - `sheet` and `print` are the tinted paper and its one ink.
+   - `box` is what you can tap or write in, left white like the boxes on a real coupon. A sign
+     you have picked is filled in, so that it stands out at a glance, and has the logo's
+     `pencil` stroke across it.
+   - `lead` is what people have written themselves, such as their names.
+   - `chip` is a participant. They take turns with the colours, which are the same in light and
+     dark.
+   The rest have a light and a dark value, and follow the device's setting. */
 :root {
     color-scheme: light dark;
 }
 
 @theme {
-    --color-page: light-dark(#fff, #0d1524);
-    --color-ink: light-dark(#14213d, #eef2fa);
-    /* Fills buttons, to tell them from text fields, which only have an outline. */
-    --color-button: light-dark(#dfe7f3, #26354f);
-    --color-line: light-dark(#d5dbe6, #2b3850);
-    --color-brand: light-dark(#0b4ea2, #7db4ff);
-    --color-on-brand: light-dark(#fff, #0d1524);
-    /* Marks what to find at a glance: your own votes, and where everyone agrees. */
-    --color-highlight: #ffd21f;
-    --color-on-highlight: #14213d;
-    --color-warning: light-dark(#b3261e, #ffb4ab);
+    --font-sans: "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
+
+    /* Repeated in src/Document.tsx, for the browser's own bars. */
+    --color-sheet: light-dark(#ccddf6, #0f2550);
+    --color-box: light-dark(#fff, #1e3c77);
+    /* These three are also the colours of the logo, in public/icon.svg. */
+    --color-print: light-dark(#0b4ea2, #a9cbff);
+    --color-on-print: light-dark(#fff, #0f2550);
+    --color-pencil: light-dark(#ff5c5c, #e0202f);
+    --color-chip-0: #ffd447;
+    --color-chip-1: #8fe0c8;
+    --color-chip-2: #d6c2ff;
+    --color-chip-3: #ffb877;
+    --color-chip-4: #ffbcd9;
+    --color-chip-5: #c9e265;
+    --color-on-chip: #262b36;
+    --color-lead: light-dark(#262b36, #f1f5fd);
+    --color-warning: light-dark(#a80f26, #ffb4ab);
+    --color-on-warning: light-dark(#fff, #0f2550);
+    --color-backdrop: light-dark(rgb(11 46 98 / 60%), rgb(3 9 22 / 70%));
+}
+
+/* Without the font after three seconds, the page keeps the one it has instead of moving. */
+@font-face {
+    font-family: "Familjen Grotesk";
+    font-weight: 400 700;
+    font-display: fallback;
+    src: url("@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2")
+        format("woff2");
+}
+
+/* For names with letters such as Ł. Only fetched when there is one. */
+@font-face {
+    font-family: "Familjen Grotesk";
+    font-weight: 400 700;
+    font-display: fallback;
+    src: url("@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-ext-wght-normal.woff2")
+        format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF;
+}
+
+@layer base {
+    :focus-visible {
+        outline: 3px solid var(--color-print);
+        outline-offset: 2px;
+    }
+}
+
+/* Actions are round and the coupon's boxes are square, to tell them apart. The borders are for
+   high contrast modes, which show them and leave out the backgrounds. */
+@utility button-shape {
+    @apply cursor-pointer rounded-full border-2 border-transparent px-4.5 py-2.5 font-semibold;
+    @apply disabled:cursor-default disabled:opacity-60;
+}
+
+@utility button-main {
+    @apply button-shape bg-print text-on-print;
+}
+
+@utility button-plain {
+    @apply button-shape bg-box text-print;
+}
+
+@utility button-danger {
+    @apply button-shape bg-warning text-on-warning;
+}
+
+@utility text-field {
+    @apply w-full rounded-sm border-2 border-transparent bg-box px-3.5 py-2.5 text-lead;
+}
+
+/* Rows of a chip, a name and an action. The chips have a column that is as wide as the widest
+   one, up to a limit. */
+@utility chip-rows {
+    @apply grid grid-cols-[fit-content(6rem)_minmax(0,1fr)_auto];
+}
+
+/* A box to mark a sign in. A locked one is no longer white, as nobody can mark it. */
+@utility sign-box-shape {
+    @apply relative isolate overflow-hidden rounded-sm transition-colors duration-100 forced-colors:border;
+}
+
+@utility sign-box {
+    @apply sign-box-shape bg-box group-disabled:bg-box/50;
+}
+
+@utility sign-box-picked {
+    @apply sign-box-shape bg-print text-on-print;
+}
+
+/* The logo's pencil stroke, which is drawn from the lower left when it appears. It can be given
+   another pace with `duration-*` and `delay-*`. */
+@utility pencil-stroke {
+    background: var(--color-pencil);
+    mask: url("./pencil.svg") center / contain no-repeat;
+    forced-color-adjust: none;
+    clip-path: inset(0);
+    @apply transition-[clip-path] ease-out motion-reduce:transition-none;
+
+    @starting-style {
+        clip-path: inset(100% 100% 0 0);
+    }
 }

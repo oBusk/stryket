@@ -1,3 +1,7 @@
+import { For } from "solid-js";
+
+import { SIGNS } from "../round/round";
+import { BoxedSign } from "./BoxedSign";
 import { browserOnly } from "./browserOnly";
 import { CurrentRound, FetchingRound } from "./CurrentRound";
 import { OpenedCoupons } from "./OpenedCoupons";
@@ -8,14 +12,30 @@ const BrowserOpenedCoupons = browserOnly(OpenedCoupons);
 export function StartPage() {
     return (
         <main>
-            <header class="flex items-center gap-2">
-                <img src="/icon.svg" alt="" class="size-8" />
-                <h1 class="text-2xl font-bold">Stryket</h1>
+            <header class="flex items-center gap-2.5">
+                <img src="/icon.svg" alt="" class="size-9" />
+                <h1 class="text-2xl/7 font-bold">Stryket</h1>
             </header>
-            <section class="mt-4 rounded-lg bg-brand p-4 text-on-brand">
+            <SampleMatch />
+            <section class="mt-6">
                 <BrowserCurrentRound fallback={<FetchingRound />} />
             </section>
             <BrowserOpenedCoupons />
         </main>
+    );
+}
+
+/** A match with a pick, large, to show what this is about. */
+function SampleMatch() {
+    return (
+        <div aria-hidden="true" class="mt-5 grid grid-cols-3 gap-2">
+            <For each={SIGNS}>
+                {(sign) => (
+                    <span class={["aspect-square", sign === "X" ? "sign-box-picked" : "sign-box"]}>
+                        <BoxedSign large sign={sign} picked={sign === "X"} />
+                    </span>
+                )}
+            </For>
+        </div>
     );
 }

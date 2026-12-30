@@ -26,8 +26,7 @@ const NEW_VALUES = {
 
 const expectValues = (page: Page, ...values: [string, string][]) =>
     expect(signsOf(page, NEWCASTLE)).toHaveText(
-        // Who has picked the sign can stand in between.
-        values.map(([odds, share]) => new RegExp(`${odds}\\s.*\\b${share} % av folket$`, "s")),
+        values.map(([odds, share]) => new RegExp(`${odds}\\s+${share} %\\s*av folket$`)),
         { useInnerText: true },
     );
 const expectFirstValues = (page: Page) =>
@@ -134,7 +133,7 @@ test("picking doesn't ask for odds", async ({ page, svenskaSpel }) => {
     await join(page, "Åsa");
     await signButton(page, NEWCASTLE, "1").click();
     await expectSaved(page);
-    await expect(matchArticle(page, NEWCASTLE).getByText("Du", { exact: true })).not.toHaveCount(0);
+    await expect(matchArticle(page, NEWCASTLE).getByText("Ås", { exact: true })).not.toHaveCount(0);
 
     expect(asked()).toBe(0);
 });

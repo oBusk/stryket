@@ -140,3 +140,31 @@ test("can join when the device can't remember it", async ({ page }) => {
     await join(page, "Åsa");
     await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
 });
+
+test("the keyboard doesn't cover the field for a name or its buttons", async ({
+    page,
+    request,
+    svenskaSpel,
+}) => {
+    svenskaSpel.openRounds(WEEK_52);
+    await page.setViewportSize({ width: 412, height: 780 });
+    await createCoupon(page);
+    for (const name of ["Åsa", "Bo", "Cissi", "David", "Maja"]) await join(page, name);
+    // Tells the browser to make the page smaller when the keyboard opens.
+    expect(await (await request.get(page.url())).text()).toContain(
+        "interactive-widget=resizes-content",
+    );
+    await page.getByRole("button", { name: "Byt" }).click();
+    const dialog = page.getByRole("dialog");
+    const field = dialog.getByRole("textbox", { name: "Nytt namn" });
+    await field.click();
+
+    // What is left of the page above the keyboard.
+    await page.setViewportSize({ width: 412, height: 430 });
+
+    const buttons = ["Avbryt", "Gå med"].map((name) => dialog.getByRole("button", { name }));
+    for (const part of [field, ...buttons]) await expect(part).toBeInViewport({ ratio: 1 });
+    // The names scroll, so that the last one can be reached too.
+    await dialog.getByRole("button", { name: "Maja" }).click();
+    await expect(page.getByText("Du är Maja", { exact: true })).toBeVisible();
+});

@@ -163,13 +163,32 @@ test("shows a chosen sign by more than its colour", async ({ page }) => {
     await createCoupon(page);
     await join(page, "Åsa");
     const signs = signsOf(page, NEWCASTLE);
-    await expect(signs.getByText("✓")).toHaveCount(0);
+    const strokes = signs.getByTestId("pencil-stroke");
+    await expect(strokes).toHaveCount(0);
 
     await signButton(page, NEWCASTLE, "X").click();
 
-    await expect(signs.nth(1).getByText("✓")).toBeVisible();
-    await expect(signs.getByText("✓")).toHaveCount(1);
+    await expect(strokes).toHaveCount(1);
+    const stroke = signs.nth(1).getByTestId("pencil-stroke");
+    await expect(stroke).toBeVisible();
+    // An element that paints nothing counts as visible too.
+    await expect(stroke).toHaveCSS("background-color", "rgb(255, 92, 92)");
+    await expect(stroke).toHaveCSS("clip-path", "inset(0px)");
     await expect(page.getByRole("list", { name: `1. ${NEWCASTLE}` })).toBeVisible();
+});
+
+test("fills the button of a chosen sign, and marks it as yours", async ({ page }) => {
+    await createCoupon(page);
+    await join(page, "Åsa");
+    const box = (sign: "1" | "X") => signButton(page, NEWCASTLE, sign).locator("> span").first();
+    const empty = "rgb(255, 255, 255)";
+    await expect(box("X")).toHaveCSS("background-color", empty);
+
+    await signButton(page, NEWCASTLE, "X").click();
+
+    await expect(box("X")).toHaveCSS("background-color", "rgb(11, 78, 162)");
+    await expect(box("X").getByText("Ås", { exact: true }).last()).toBeVisible();
+    await expect(box("1")).toHaveCSS("background-color", empty);
 });
 
 test("keeps an unsaved pick when leaving the coupon and coming back", async ({ page }) => {

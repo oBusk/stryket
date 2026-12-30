@@ -30,18 +30,14 @@ export function ShareButton(props: { couponId: string; title: string }) {
 
     return (
         <>
-            <button
-                type="button"
-                onClick={share}
-                class="shrink-0 rounded-lg bg-on-brand px-4 py-2 font-semibold text-brand"
-            >
+            <button type="button" onClick={share} class="shrink-0 button-main py-1.5">
                 Dela
             </button>
             {/* Always there, since screen readers only announce changes in what they know of.
                 Leaves room below for the message about a lost connection. */}
             <div role="status" class="pointer-events-none fixed inset-x-4 bottom-14 text-center">
                 <Show when={message()}>
-                    <span class="inline-block rounded-lg bg-ink px-4 py-3 font-semibold text-page">
+                    <span class="inline-block rounded-sm bg-print px-4 py-3 font-semibold text-on-print">
                         {message()}
                     </span>
                 </Show>

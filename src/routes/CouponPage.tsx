@@ -16,11 +16,7 @@ export function CouponPage(props: { id: string }) {
         <Errored
             fallback={(_error, retry) => (
                 <ProblemPage status={500} heading="Kupongen kunde inte hämtas">
-                    <button
-                        type="button"
-                        onClick={retry}
-                        class="mt-4 rounded-lg bg-brand px-4 py-3 font-semibold text-on-brand"
-                    >
+                    <button type="button" onClick={retry} class="mt-4 button-main">
                         Försök igen
                     </button>
                 </ProblemPage>
@@ -44,10 +40,10 @@ function Coupon(props: { id: string }) {
                         title={roundName(found())}
                         description="Fyll i ditt förslag och jämför med de andras."
                     />
-                    <header class="sticky top-0 z-10 -mx-4 -mt-4 bg-brand px-4 py-2 text-on-brand">
+                    <header class="sticky top-0 z-10 -mx-4 -mt-4 border-b-2 border-print bg-sheet px-4 pt-3 pb-2 sm:mx-0 sm:px-0">
                         <div class="flex items-center justify-between gap-2">
                             <div>
-                                <h1 class="text-2xl font-bold">{roundName(found())}</h1>
+                                <h1 class="text-2xl/7 font-bold">{roundName(found())}</h1>
                                 <Deadline closesAt={found().closesAt} />
                             </div>
                             <ShareButton couponId={props.id} title={roundName(found())} />

@@ -50,11 +50,7 @@ function Unreachable(props: { onRetry: () => void }) {
             <p role="alert">
                 Vi når inte Svenska Spel just nu, så det går inte att skapa en kupong.
             </p>
-            <button
-                type="button"
-                onClick={() => props.onRetry()}
-                class="mt-4 w-full rounded-lg bg-on-brand p-3 font-semibold text-brand"
-            >
+            <button type="button" onClick={() => props.onRetry()} class="mt-4 w-full button-main">
                 Försök igen
             </button>
         </>
@@ -72,8 +68,11 @@ function OpenRound(props: { onCreateFailed: () => void }) {
         <Show when={round()} fallback={<p>Nästa omgång har inte öppnat än.</p>}>
             {(open) => (
                 <>
-                    <h2 class="text-2xl font-bold">{roundName(open())}</h2>
+                    <h2 class="text-3xl/9 font-bold">{roundName(open())}</h2>
                     <Deadline closesAt={open().closesAt} />
+                    <p class="mt-3">
+                        Alla med länken fyller i sitt eget förslag, och ni jämför match för match.
+                    </p>
                     <CreateCouponButton
                         roundNumber={open().number}
                         onFailed={props.onCreateFailed}
@@ -112,7 +111,7 @@ function CreateCouponButton(props: { roundNumber: number; onFailed: () => void }
             type="button"
             disabled={creating()}
             onClick={create}
-            class="mt-4 w-full rounded-lg bg-on-brand p-3 font-semibold text-brand disabled:opacity-60"
+            class="mt-4 w-full button-main"
         >
             Skapa kupong
         </button>

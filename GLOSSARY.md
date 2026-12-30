@@ -62,6 +62,10 @@ _Avoid_: Row, sketch, entry, bet
 A person on a coupon, known only by the name they entered.
 _Avoid_: User, player, member, account
 
+**Initials** (Initialer):
+The first letters of a participant's name, which stand for them where there is little room. Two letters, or as many as it takes to tell everyone on the coupon apart.
+_Avoid_: Short name, label
+
 **Final proposal** (Slutförslag):
 The picks the group agrees to play.
 _Avoid_: Collective row, final row

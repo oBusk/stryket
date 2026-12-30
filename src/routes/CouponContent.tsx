@@ -11,6 +11,7 @@ import {
 import { createOdds } from "../coupon/createOdds";
 import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
+import { type ShownParticipant, showParticipants } from "../coupon/participants";
 import type { Participant } from "../coupon/proposal";
 import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
@@ -47,7 +48,7 @@ export function CouponContent(props: {
         return [];
     });
     /** In the order they joined. */
-    const participants = createMemo((): Participant[] => {
+    const participants = createMemo((): ShownParticipant[] => {
         const { version, participants } = state();
         const byId = new Map(participants.map((participant) => [participant.id, participant]));
         // Changes work without a live connection, so the state may not include them yet.
@@ -56,7 +57,7 @@ export function CouponContent(props: {
             if (change.participant) byId.set(change.participantId, change.participant);
             else byId.delete(change.participantId);
         }
-        return [...byId.values()];
+        return showParticipants([...byId.values()]);
     });
     const me = createMemo(() => participants().find(({ id }) => id === myId()));
     const [askingName, setAskingName] = createSignal(false);
@@ -79,15 +80,13 @@ export function CouponContent(props: {
         couponId: () => props.couponId,
         state,
     });
-    const yours = createMemo(() => {
-        const participant = me();
-        return participant && picks.proposalOf(participant);
+    /** Yours first, and then the others' in the order they joined. */
+    const proposals = createMemo(() => {
+        const you = me();
+        const others = participants().filter((participant) => participant !== you);
+        return (you ? [you, ...others] : others).map(picks.proposalOf);
     });
-    const others = createMemo(() =>
-        participants()
-            .filter(({ id }) => id !== myId())
-            .map(picks.proposalOf),
-    );
+    const yours = createMemo(() => proposals().find(({ participant }) => participant === me()));
 
     // While a phone was locked its connection may have died, or be waiting to be tried again.
     onSettled(() => {
@@ -162,7 +161,7 @@ export function CouponContent(props: {
             <Show when={yours()}>
                 {(proposal) => (
                     <Portal mount={props.headingSlot()}>
-                        <TotalsText proposal={proposal()} round={props.round} />
+                        <TotalsText proposal={proposal()} round={props.round} warnOnTop />
                     </Portal>
                 )}
             </Show>
@@ -184,7 +183,7 @@ export function CouponContent(props: {
                             <button
                                 type="button"
                                 onClick={() => setAskingName(true)}
-                                class="w-full rounded-lg bg-brand p-3 font-semibold text-on-brand"
+                                class="w-full button-main"
                             >
                                 Ange ditt namn
                             </button>
@@ -197,7 +196,7 @@ export function CouponContent(props: {
                             <button
                                 type="button"
                                 onClick={() => setAskingName(true)}
-                                class="rounded-lg bg-button px-4 py-2 font-semibold"
+                                class="button-plain py-1.5"
                             >
                                 Byt
                             </button>
@@ -209,14 +208,14 @@ export function CouponContent(props: {
                 matches={props.round.matches}
                 odds={odds()}
                 yours={yours()}
-                others={others()}
+                proposals={proposals()}
                 locked={locked()}
                 onTap={tap}
                 onRetry={retry}
             />
             <ParticipantList
                 yours={yours()}
-                others={others()}
+                proposals={proposals()}
                 round={props.round}
                 locked={locked()}
                 onEdit={setEditingId}
@@ -224,7 +223,7 @@ export function CouponContent(props: {
             <div role="status" class="sticky bottom-0 z-10 -mx-4">
                 <Show when={couponStateQuery.status(props.couponId) === "reconnecting"}>
                     {/* Most connections are back before this appears. */}
-                    <p class="bg-warning px-4 py-2 font-semibold text-page transition-opacity delay-1000 duration-0 starting:opacity-0">
+                    <p class="bg-warning px-4 py-2 font-semibold text-on-warning transition-opacity delay-1000 duration-0 starting:opacity-0">
                         Ingen anslutning. Ansluter igen …
                     </p>
                 </Show>

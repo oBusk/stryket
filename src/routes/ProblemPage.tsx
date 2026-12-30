@@ -7,10 +7,10 @@ export function ProblemPage(props: ParentProps<{ status: 404 | 500; heading: str
 
     return (
         <main>
-            <h1 class="text-2xl font-bold">{props.heading}</h1>
+            <h1 class="text-3xl/9 font-bold">{props.heading}</h1>
             {props.children}
             <p class="mt-4">
-                <a href="/" class="font-semibold text-brand underline">
+                <a href="/" class="inline-block button-plain">
                     Till startsidan
                 </a>
             </p>

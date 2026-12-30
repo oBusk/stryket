@@ -1,4 +1,5 @@
 import { type Sign, SIGNS } from "../round/round";
+import type { ShownParticipant } from "./participants";
 
 /** The signs chosen for one match, always in the order 1, X, 2. Empty means no pick. */
 export type Pick = Sign[];
@@ -16,9 +17,7 @@ export type PickStatus = "saving" | "saved" | "failed" | "refused";
 
 /** Someone's proposal as the page shows it, with picks made in this tab that aren't saved yet. */
 export interface ShownProposal {
-    /** The participant's id. */
-    id: string;
-    name: string;
+    participant: ShownParticipant;
     pickOf: (match: number) => Pick;
     statusOf: (match: number) => PickStatus;
 }
