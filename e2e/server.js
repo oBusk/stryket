@@ -11,7 +11,8 @@ export * from "../dist/server/server.js";
 const RealDate = Date;
 let aheadMs = 0;
 
-// Coupons run in the same isolate as the rest of the server, so they get this clock too.
+// Locally, coupons run in the same isolate as the rest of the server, so they get this clock too.
+// If that changes, the tests in lock.spec.ts where the server refuses something fail.
 globalThis.Date = class extends RealDate {
     constructor(...args) {
         super(...(args.length > 0 ? args : [Date.now()]));

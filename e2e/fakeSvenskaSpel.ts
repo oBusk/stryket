@@ -6,7 +6,7 @@ import betweenRounds from "../src/round/fixtures/stryktipset-between-rounds.json
 
 const [draw] = response.draws;
 
-/** A round that stays open: the app uses the real clock, so its deadline is far away. */
+/** A round that stays open: its deadline is far away. */
 export const WEEK_52 = { number: 4985, closesAt: "2099-12-26T15:59:00+01:00" };
 
 export interface FakeRound {

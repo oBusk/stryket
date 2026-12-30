@@ -75,6 +75,7 @@ test("stops showing a round at its deadline, though the answer was just cached",
     page,
     svenskaSpel,
 }) => {
+    // Keeps the real clock, which is the one that Cloudflare's cache follows.
     const closesAt = new Date(Date.now() + 5_000).toISOString();
     svenskaSpel.openRounds({ number: 4985, closesAt });
 

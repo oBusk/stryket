@@ -5,9 +5,6 @@ import { createTestHarness, type TestHarness } from "wrangler";
 
 import { FakeSvenskaSpel } from "./fakeSvenskaSpel";
 
-/** What the build says about the app. Its paths are relative to its own directory. */
-const BUILT_CONFIG = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8"));
-
 /** Longer than any test may take, so that no test gets there without moving a clock. */
 const DEADLINE_IN_MS = 60_000;
 
@@ -48,16 +45,18 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     server: [
         async ({ vars }, use) => {
             const svenskaSpel = new FakeSvenskaSpel();
+            const builtConfig = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8"));
             const app = createTestHarness({
                 workers: [
                     {
                         config: {
-                            ...BUILT_CONFIG,
+                            ...builtConfig,
+                            // Loads the built app, and lets a test move its clock.
                             main: "e2e/server.js",
                             no_bundle: false,
                             assets: { directory: "dist/client" },
                             vars: {
-                                ...BUILT_CONFIG.vars,
+                                ...builtConfig.vars,
                                 ...vars,
                                 SVENSKA_SPEL_URL: await svenskaSpel.listen(),
                             },
