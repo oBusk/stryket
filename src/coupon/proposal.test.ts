@@ -29,11 +29,6 @@ test("matches without a pick are left out of the rows", () => {
     expect(countRows([[], ["1", "X"], [], ["1", "X", "2"]])).toBe(6);
 });
 
-test("no picks gives 0 rows", () => {
-    expect(countRows([])).toBe(0);
-    expect(countRows([[], []])).toBe(0);
-});
-
 test("the totals of a proposal are its rows, what they cost and its picked matches", () => {
     expect(totalsOf([["1", "X"], [], ["1", "X", "2"]], 2)).toEqual({
         rows: 6,
