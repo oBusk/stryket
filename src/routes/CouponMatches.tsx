@@ -190,11 +190,11 @@ function SignButton(props: {
                     </span>
                 </Show>
                 {/* Never what a finger is on, or a tap would be lost when a live update replaces
-                    the vote under it. On a phone, five people with short names need three
-                    lines. */}
+                    the vote under it. Always has room for three lines, which is what five people
+                    can need, so that the matches stay in place when someone joins. */}
                 <span
                     aria-hidden="true"
-                    class="pointer-events-none grid min-h-16 min-w-0 grow items-center *:col-start-1 *:row-start-1 sm:min-h-9"
+                    class="pointer-events-none grid min-h-16 min-w-0 grow items-center *:col-start-1 *:row-start-1"
                 >
                     {/* Takes up the space that is needed if everyone picks this sign, so that the
                         matches stay in place when someone does. */}
