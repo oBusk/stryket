@@ -10,7 +10,15 @@ const numberFormat = new Intl.NumberFormat("sv-SE");
  * What a proposal adds up to, like "48 rader 48 kr 11 av 13 matcher", and whether that includes
  * something the others can't see.
  */
-export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
+export function TotalsText(props: {
+    proposal: ShownProposal;
+    round: Round;
+    /**
+     * Whether the warning is drawn on top of the end of the line if there is no room after it, so
+     * that it never takes up a line of its own.
+     */
+    warnOnTop?: boolean;
+}) {
     const totals = createMemo(() => {
         const { matches, rowPrice } = props.round;
         return totalsOf(
@@ -23,7 +31,7 @@ export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
         props.round.matches.some(({ number }) => props.proposal.statusOf(number) === "failed");
 
     return (
-        <p class="flex flex-wrap gap-x-4 text-sm">
+        <p class="relative flex flex-wrap gap-x-4 text-sm">
             <span>
                 <b>{numberFormat.format(totals().rows)}</b> {totals().rows === 1 ? "rad" : "rader"}
             </span>{" "}
@@ -35,7 +43,14 @@ export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
             </span>
             <Show when={unsaved()}>
                 {" "}
-                <strong class="text-warning">Inte sparat</strong>
+                <strong
+                    class={[
+                        "text-warning",
+                        { "absolute right-0 bottom-0 bg-sheet pl-3": props.warnOnTop },
+                    ]}
+                >
+                    Inte sparat
+                </strong>
             </Show>
         </p>
     );

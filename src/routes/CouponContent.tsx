@@ -161,7 +161,7 @@ export function CouponContent(props: {
             <Show when={yours()}>
                 {(proposal) => (
                     <Portal mount={props.headingSlot()}>
-                        <TotalsText proposal={proposal()} round={props.round} />
+                        <TotalsText proposal={proposal()} round={props.round} warnOnTop />
                     </Portal>
                 )}
             </Show>

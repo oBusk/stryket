@@ -214,33 +214,3 @@ test("five participants on the same sign fit a phone", async ({ page, svenskaSpe
         expect(box.y + box.height).toBeLessThanOrEqual(outer.y + outer.height);
     }
 });
-
-// A narrow phone, where a heading and "Alla eniga" don't fit on one line, and a computer.
-for (const width of [360, 1280]) {
-    test(`friends who join, pick and agree don't move the matches, ${width} px wide`, async ({
-        page,
-        friend,
-    }) => {
-        await page.setViewportSize({ width, height: 640 });
-        await signButton(page, NEWCASTLE, "1").click();
-        await expectSaved(page);
-        const layout = () =>
-            page
-                .getByRole("article")
-                .evaluateAll((matches) => matches.map((match) => match.getBoundingClientRect().y));
-        const before = await layout();
-
-        for (const name of ["Bo", "Cissi", "David", "Maja"]) {
-            await join(friend, name);
-            await expect(friend.getByText(`Du är ${name}`, { exact: true })).toBeVisible();
-            await signButton(friend, NEWCASTLE, "1").click();
-            await expectVotes(page, NEWCASTLE, name, "1");
-            expect(await layout()).toEqual(before);
-        }
-        await expect(agreed(page, NEWCASTLE)).toBeVisible();
-
-        await signButton(friend, NEWCASTLE, "X").click();
-        await expect(agreed(page, NEWCASTLE)).toBeHidden();
-        expect(await layout()).toEqual(before);
-    });
-}

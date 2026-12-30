@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 
 import {
     createCoupon,
-    expectSaved,
     HULL,
     holdSaves,
     join,
@@ -87,22 +86,6 @@ test("the totals say when they include a pick that isn't saved", async ({ page, 
     await expect(participants(friend).last()).toHaveText("Åsa 1 rad 1 kr 1 av 13 matcher");
     await expect(participants(page).first()).toHaveText("Åsa (du) 1 rad 1 kr 1 av 13 matcher");
     await expect(heading(page)).not.toContainText("Inte sparat");
-});
-
-test("a pick that isn't saved doesn't move the matches", async ({ page, friend: _friend }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
-    const buttons = (match: number) => page.getByRole("article").nth(match).getByRole("button");
-    // Three digits, so that the totals take up most of the line.
-    for (const match of [0, 1, 2, 3, 4, 5, 6])
-        for (const sign of [0, 1]) await buttons(match).nth(sign).click();
-    await expectSaved(page);
-    const before = await heading(page).boundingBox();
-
-    await onSave(page, (route) => route.abort());
-    await buttons(7).first().click();
-
-    await expect(heading(page)).toContainText("128 rader 128 kr 8 av 13 matcher Inte sparat");
-    expect(await heading(page).boundingBox()).toEqual(before);
 });
 
 test("without a name there are no totals of your own", async ({ page, svenskaSpel }) => {

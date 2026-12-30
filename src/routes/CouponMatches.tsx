@@ -11,6 +11,14 @@ const oddsFormat = new Intl.NumberFormat("sv-SE", {
     maximumFractionDigits: 2,
 });
 
+/**
+ * The matches, which never move while they can be tapped, or a tap could land on another one than
+ * was meant. What can appear later has its space reserved, or is drawn on top of something.
+ *
+ * There are two exceptions, where the room for chips would have to be larger for everyone: when
+ * people with similar names join on a phone, and when a fifth person joins on one that is only
+ * 320 px wide.
+ */
 export function CouponMatches(props: {
     matches: Match[];
     odds: RoundOdds;
@@ -30,7 +38,7 @@ export function CouponMatches(props: {
                 {(match) => {
                     const headingId = createUniqueId();
                     return (
-                        <article class="mt-6">
+                        <article class="relative mt-6">
                             <div class="flex items-baseline justify-between gap-2">
                                 <h2 id={headingId} class="text-lg/6 font-semibold">
                                     {match.number}. {match.home} – {match.away}
@@ -92,22 +100,27 @@ export function CouponMatches(props: {
                                 </For>
                             </ul>
                             <Show when={props.yours?.statusOf(match.number) === "failed"}>
+                                {/* On top of the numbers, which matter less for now. */}
                                 <div
                                     role="alert"
-                                    class="mt-2 flex items-center justify-between gap-2 font-semibold text-warning"
+                                    class="absolute inset-x-0 top-full -mt-5.5 flex items-center justify-between gap-2 bg-sheet font-semibold text-warning"
                                 >
                                     Inte sparat
                                     <button
                                         type="button"
                                         onClick={() => props.onRetry(match.number)}
-                                        class="button-plain py-1.5"
+                                        class="button-plain py-1"
                                     >
                                         Försök igen
                                     </button>
                                 </div>
                             </Show>
                             <Show when={props.yours?.statusOf(match.number) === "refused"}>
-                                <p role="alert" class="mt-2 font-semibold text-warning">
+                                {/* In the space before the next match, since it stays there. */}
+                                <p
+                                    role="alert"
+                                    class="absolute inset-x-0 top-full text-sm/6 font-semibold text-warning"
+                                >
                                     Ändringen kom för sent och togs bort.
                                 </p>
                             </Show>
