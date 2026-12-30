@@ -80,6 +80,30 @@ test("lists an empty coupon once someone else joins it while it is open", async 
     await expect(coupons(page)).toHaveText(["Stryktipset v 52 Anna"]);
 });
 
+test("keeps the order when someone else joins a listed coupon", async ({
+    page,
+    context,
+    browser,
+    baseURL,
+}) => {
+    const link = await couponWith(page, "Oscar");
+    const otherTab = await context.newPage();
+    await couponWith(otherTab, "Bo");
+
+    const friend = await browser.newPage({ baseURL });
+    await friend.goto(link);
+    await join(friend, "Anna");
+    await friend.close();
+    await expect(page.getByText("Anna", { exact: true }).first()).toBeVisible();
+
+    await otherTab.goto("/");
+
+    await expect(coupons(otherTab)).toHaveText([
+        "Stryktipset v 52 Bo",
+        "Stryktipset v 52 Oscar, Anna",
+    ]);
+});
+
 test("opens a coupon as it is now, not as it was when it was listed", async ({
     page,
     browser,
