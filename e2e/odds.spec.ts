@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 
 import {
     createCoupon,
-    createCouponAs,
     expectSaved,
     expectSigns,
     expectVotes,
@@ -38,8 +37,6 @@ const expectFirstValues = (page: Page) =>
     expectValues(page, ["4,00", "26"], ["4,20", "26"], ["1,88", "48"]);
 const expectNewValues = (page: Page) =>
     expectValues(page, ["3,50", "30"], ["4,00", "25"], ["2,10", "45"]);
-const expectNoValues = (page: Page) =>
-    expect(signsOf(page, NEWCASTLE)).toHaveText(["1", "X", "2"], { useInnerText: true });
 
 /** Counts how many times the page asks for odds from now on. */
 function countQuestions(page: Page): () => number {
@@ -69,31 +66,32 @@ for (const width of [320, 412]) {
     test(`the matches stay in place when the odds arrive, ${width} px wide`, async ({
         page,
         svenskaSpel,
+        storeCoupon,
     }) => {
         await page.setViewportSize({ width, height: 740 });
         svenskaSpel.openRounds({ ...WEEK_52, odds: ["15,00", "10,50", "1,12"] });
         const held = await holdOdds(page);
-        await createCoupon(page);
-        await expect(page.getByRole("article")).toHaveCount(13);
-        await expectNoValues(page);
-        await join(page, "Åsa");
         // A chosen sign has the least room for its odds.
-        for (const sign of ["1", "X", "2"] as const)
-            await signButton(page, NEWCASTLE, sign).click();
-        await expectSaved(page);
+        const coupon = await storeCoupon({ Åsa: "1X2" });
+        await coupon.openAs(page, "Åsa");
+        await expectSigns(page, NEWCASTLE, "1X2");
+        await expect(page.getByRole("article")).toHaveCount(13);
+        const values = page.getByText("% av folket").filter({ visible: true });
+        await expect(values).toHaveCount(0);
         const before = await matchPlaces(page);
 
         held.release();
 
-        await expect(page.getByText("% av folket").filter({ visible: true })).toHaveCount(3 * 13);
+        await expect(values).toHaveCount(3 * 13);
         await expect(signButton(page, NEWCASTLE, "1")).toContainText("15,00");
         expect(await matchPlaces(page)).toEqual(before);
     });
 }
 
-test("new odds don't get in the way of a tap", async ({ page, svenskaSpel }) => {
+test("new odds don't get in the way of a tap", async ({ page, svenskaSpel, storeCoupon }) => {
     svenskaSpel.openRounds(WEEK_52);
-    await createCouponAs(page, "Åsa");
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
     await expectFirstValues(page);
     await signButton(page, NEWCASTLE, "1").hover();
     await page.mouse.down();

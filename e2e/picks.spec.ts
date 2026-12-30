@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 
 import {
     createCoupon,
-    createCouponAs,
     expectSaved,
     expectSigns,
     failSaves,
@@ -36,8 +35,12 @@ test("asks for a name when a sign is tapped without one", async ({ page }) => {
     await expectSigns(page, NEWCASTLE, "");
 });
 
-test("picks one, two and three signs, and removes them, for good", async ({ page }) => {
-    await createCouponAs(page, "Åsa");
+test("picks one, two and three signs, and removes them, for good", async ({
+    page,
+    storeCoupon,
+}) => {
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
 
     for (const [sign, signs] of [
         ["2", "2"],
@@ -57,8 +60,9 @@ test("picks one, two and three signs, and removes them, for good", async ({ page
     await expectSigns(page, HULL, "");
 });
 
-test("continues the same proposal on a second device", async ({ page, visit }) => {
-    await createCouponAs(page, "Åsa");
+test("continues the same proposal on a second device", async ({ page, visit, storeCoupon }) => {
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
     await signButton(page, NEWCASTLE, "1").click();
     await expectSaved(page);
 
@@ -72,8 +76,9 @@ test("continues the same proposal on a second device", async ({ page, visit }) =
     await expectSigns(page, NEWCASTLE, "1X");
 });
 
-test("keeps participants' picks apart", async ({ page }) => {
-    await createCouponAs(page, "Åsa");
+test("keeps participants' picks apart", async ({ page, storeCoupon }) => {
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
     await signButton(page, NEWCASTLE, "1").click();
     await expectSigns(page, NEWCASTLE, "1");
 
@@ -85,8 +90,12 @@ test("keeps participants' picks apart", async ({ page }) => {
     await expectSigns(page, NEWCASTLE, "1");
 });
 
-test("shows taps at once and counts them all when the server is slow", async ({ page }) => {
-    await createCouponAs(page, "Åsa");
+test("shows taps at once and counts them all when the server is slow", async ({
+    page,
+    storeCoupon,
+}) => {
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
     const saves = await holdSaves(page);
 
     await signButton(page, NEWCASTLE, "1").click();
@@ -108,8 +117,9 @@ test("shows taps at once and counts them all when the server is slow", async ({ 
     await expectSigns(page, HULL, "2");
 });
 
-test("says that a pick isn't saved, and saves it on another try", async ({ page }) => {
-    await createCouponAs(page, "Åsa");
+test("says that a pick isn't saved, and saves it on another try", async ({ page, storeCoupon }) => {
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
     const stopFailing = await failSaves(page);
 
     await signButton(page, NEWCASTLE, "1").click();
@@ -126,8 +136,9 @@ test("says that a pick isn't saved, and saves it on another try", async ({ page 
     await expectSigns(page, NEWCASTLE, "1");
 });
 
-test("a new tap also saves what couldn't be saved before", async ({ page }) => {
-    await createCouponAs(page, "Åsa");
+test("a new tap also saves what couldn't be saved before", async ({ page, storeCoupon }) => {
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
     const stopFailing = await failSaves(page);
     await signButton(page, NEWCASTLE, "1").click();
     await expect(page.getByRole("alert")).toBeVisible();
@@ -141,8 +152,9 @@ test("a new tap also saves what couldn't be saved before", async ({ page }) => {
     await expectSigns(page, NEWCASTLE, "1X");
 });
 
-test("shows a chosen sign by more than its colour", async ({ page }) => {
-    await createCouponAs(page, "Åsa");
+test("shows a chosen sign by more than its colour", async ({ page, storeCoupon }) => {
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
     const signs = signsOf(page, NEWCASTLE);
     const strokes = signs.getByTestId("pencil-stroke");
     await expect(strokes).toHaveCount(0);
@@ -159,7 +171,8 @@ test("shows a chosen sign by more than its colour", async ({ page }) => {
 });
 
 test("keeps an unsaved pick when leaving the coupon and coming back", async ({ page }) => {
-    await createCouponAs(page, "Åsa");
+    await createCoupon(page);
+    await join(page, "Åsa");
     const saves = await holdSaves(page);
     await signButton(page, NEWCASTLE, "1").click();
     await expect.poll(saves.sent).toBe(1);
@@ -176,7 +189,8 @@ test("keeps an unsaved pick when leaving the coupon and coming back", async ({ p
 });
 
 test("says that a pick isn't saved also after leaving the coupon", async ({ page }) => {
-    await createCouponAs(page, "Åsa");
+    await createCoupon(page);
+    await join(page, "Åsa");
     await failSaves(page);
     await signButton(page, NEWCASTLE, "1").click();
     await expect(page.getByRole("alert")).toBeVisible();
@@ -189,7 +203,8 @@ test("says that a pick isn't saved also after leaving the coupon", async ({ page
 
 test("a pick that is saved long after leaving the coupon counts as saved", async ({ page }) => {
     await page.clock.install();
-    await createCouponAs(page, "Åsa");
+    await createCoupon(page);
+    await join(page, "Åsa");
     const saves = await holdSaves(page);
     await signButton(page, NEWCASTLE, "1").click();
     await expect.poll(saves.sent).toBe(1);

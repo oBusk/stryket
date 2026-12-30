@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, createCouponAs, loseCoupon } from "./couponPage";
+import { createCoupon, loseCoupon } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -68,14 +68,15 @@ test("only the page on screen decides whether it is hidden", async ({ page }) =>
 
 test("a page that turns out not to exist is hidden, though the one before it wasn't", async ({
     page,
+    storeCoupon,
 }) => {
-    await createCouponAs(page, "Oscar");
-    const coupon = page.url();
+    const coupon = await storeCoupon({ Oscar: "" });
+    await coupon.openAs(page, "Oscar");
     await page.goto("/");
     const link = page.getByRole("listitem").getByRole("link", { name: "Stryktipset v 52" });
     await expect(link).toBeVisible();
     await expect(robots(page)).toHaveAttribute("content", "index");
-    await loseCoupon(page, coupon);
+    await loseCoupon(page, coupon.path);
 
     await link.click();
 

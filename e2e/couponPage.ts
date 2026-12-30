@@ -3,17 +3,14 @@ import { expect, type Page, type Request, type Route } from "@playwright/test";
 export const NEWCASTLE = "Newcastle – Manchester City";
 export const HULL = "Hull – Liverpool";
 
-/** Creates a coupon for the current round, the way a visitor does, and stays on it. */
+/**
+ * Creates a coupon for the current round, the way a visitor does, and stays on it. When someone
+ * should already be on it, use the `storeCoupon` fixture instead, which is faster.
+ */
 export async function createCoupon(page: Page): Promise<void> {
     await page.goto("/");
     await page.getByRole("button", { name: "Skapa kupong" }).click();
     await page.waitForURL("/kupong/*");
-}
-
-/** Creates a coupon and joins it with a name. */
-export async function createCouponAs(page: Page, name: string): Promise<void> {
-    await createCoupon(page);
-    await join(page, name);
 }
 
 /** The part of a coupon's address that tells it from others. */

@@ -1,6 +1,5 @@
 import {
     createCoupon,
-    createCouponAs,
     expectYouAre,
     failSaves,
     holdSaves,
@@ -23,8 +22,13 @@ test("joins with a new name, which the device remembers", async ({ page }) => {
     await expectYouAre(page, "Åsa");
 });
 
-test("a taken name selects that participant, whatever its case", async ({ page, visit }) => {
-    await createCouponAs(page, "Åsa");
+test("a taken name selects that participant, whatever its case", async ({
+    page,
+    visit,
+    storeCoupon,
+}) => {
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
 
     const phone = await visit(page.url());
     await join(phone, " åSA ");
@@ -59,8 +63,9 @@ test("says so when joining fails, and keeps the name for another try", async ({ 
     await expectYouAre(page, "Åsa");
 });
 
-test("joining slowly doesn't override a change of mind", async ({ page }) => {
-    await createCouponAs(page, "Åsa");
+test("joining slowly doesn't override a change of mind", async ({ page, storeCoupon }) => {
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
     const saves = await holdSaves(page);
 
     await page.getByRole("button", { name: "Byt" }).click();
@@ -97,11 +102,12 @@ test("the keyboard doesn't cover the field for a name or its buttons", async ({
     page,
     request,
     svenskaSpel,
+    storeCoupon,
 }) => {
     svenskaSpel.openRounds(WEEK_52);
     await page.setViewportSize({ width: 412, height: 780 });
-    await createCoupon(page);
-    for (const name of ["Åsa", "Bo", "Cissi", "David", "Maja"]) await join(page, name);
+    const coupon = await storeCoupon({ Åsa: "", Bo: "", Cissi: "", David: "", Maja: "" });
+    await coupon.openAs(page, "Åsa");
     // Tells the browser to make the page smaller when the keyboard opens.
     expect(await (await request.get(page.url())).text()).toContain(
         "interactive-widget=resizes-content",

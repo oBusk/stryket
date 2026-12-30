@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, createCouponAs } from "./couponPage";
+import { createCoupon } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -9,11 +9,14 @@ test.beforeEach(({ svenskaSpel }) => svenskaSpel.openRounds(WEEK_52));
 /** What the page says about sharing. The coupon also has a status for its connection. */
 const shareStatus = (page: Page) => page.locator("header").getByRole("status");
 
-test("the link preview names the game and week but no participants", async ({ page, request }) => {
-    await createCouponAs(page, "Åsa");
+test("the link preview names the game and week but no participants", async ({
+    request,
+    storeCoupon,
+}) => {
+    const coupon = await storeCoupon({ Åsa: "" });
 
     // Messenger reads the server's answer without running any script.
-    const html = await (await request.get(page.url())).text();
+    const html = await (await request.get(coupon.path)).text();
 
     expect(html).toMatch(/<title[^>]*>Stryktipset v 52<\/title>/);
     expect(html).toMatch(/<meta property="og:title" content="Stryktipset v 52"/);

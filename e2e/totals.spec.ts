@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 
 import {
     createCoupon,
-    createCouponAs,
     failSaves,
     holdSaves,
     HULL,
@@ -58,9 +57,10 @@ test("everyone is listed with their full name and totals, which change live", as
     ]);
 });
 
-test("the cost uses the round's row price", async ({ page, svenskaSpel }) => {
+test("the cost uses the round's row price", async ({ page, svenskaSpel, storeCoupon }) => {
     svenskaSpel.openRounds({ ...WEEK_52, rowPrice: "2,00" });
-    await createCouponAs(page, "Åsa");
+    const coupon = await storeCoupon({ Åsa: "" });
+    await coupon.openAs(page, "Åsa");
 
     await signButton(page, NEWCASTLE, "1").click();
     await signButton(page, NEWCASTLE, "X").click();
@@ -97,23 +97,27 @@ test("without a name there are no totals of your own", async ({ page, svenskaSpe
     await expect(page.getByRole("heading", { name: "Deltagare" })).toBeHidden();
 });
 
-test("someone without a name sees everyone's totals", async ({ page, friend, visit }) => {
-    await signButton(friend, NEWCASTLE, "1").click();
-    const viewer = await visit(page.url());
+test("someone without a name sees everyone's totals", async ({
+    page,
+    storeCoupon,
+    svenskaSpel,
+}) => {
+    svenskaSpel.openRounds(WEEK_52);
+    const coupon = await storeCoupon({ Åsa: "", Bo: "1" });
+    await page.goto(coupon.path);
 
-    await expect(participants(viewer)).toHaveText([
+    await expect(participants(page)).toHaveText([
         "Åsa 0 rader 0 kr 0 av 13 matcher",
         "Bo 1 rad 1 kr 1 av 13 matcher",
     ]);
 });
 
-test("the largest totals fit a phone", async ({ page, svenskaSpel }) => {
+test("the largest totals fit a phone", async ({ page, svenskaSpel, storeCoupon }) => {
     svenskaSpel.openRounds(WEEK_52);
     await page.setViewportSize({ width: 375, height: 667 });
-    await createCouponAs(page, "Maximilianalexanderkristoffersonmaximilianalexander");
-
-    for (const sign of await page.getByRole("article").getByRole("button").all())
-        await sign.click();
+    const name = "Maximilianalexanderkristoffersonmaximilianalexander";
+    const coupon = await storeCoupon({ [name]: Array(13).fill("1X2").join(" ") });
+    await coupon.openAs(page, name);
 
     const largest = "1 594 323 rader 1 594 323 kr 13 av 13 matcher";
     await expect(heading(page)).toContainText(largest);

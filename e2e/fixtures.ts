@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test as base, type Page } from "@playwright/test";
 import { createTestHarness, type TestHarness } from "wrangler";
 
+import { expectYouAre } from "./couponPage";
 import { FakeSvenskaSpel } from "./fakeSvenskaSpel";
 
 /** Longer than any test may take, so that no test gets there without moving a clock. */
@@ -21,16 +22,38 @@ export interface Deadline {
     passOnServer(): Promise<void>;
 }
 
-/** The part of e2e/server.js that isn't the app. */
-interface MovableClock {
-    moveClock(ms: number): Promise<void>;
+/**
+ * Who has joined a coupon, in that order, and their picks: one for each match, from the first, such
+ * as "1 1X - 2". A "-" is no pick, and matches at the end can be left out.
+ */
+export type Proposals = Record<string, string>;
+
+export interface StoredCoupon {
+    /** Its address, without the server's. */
+    path: string;
+    /** Opens the coupon on a device that remembers this participant. */
+    openAs(page: Page, name: string): Promise<void>;
 }
+
+/** What e2e/server.js adds to the app, apart from creating coupons. */
+interface TestControls {
+    moveClock(ms: number): Promise<void>;
+    startOver(): Promise<void>;
+}
+
+const controlsOf = async (app: TestHarness) =>
+    (await app.getWorker().getExport()) as unknown as TestControls;
 
 interface TestFixtures {
     /** Opens an address on a device of its own, like another person's. */
     visit: (url: string) => Promise<Page>;
     svenskaSpel: FakeSvenskaSpel;
     deadline: Deadline;
+    /**
+     * Creates a coupon for the open round straight on the server, for tests where creating it,
+     * joining and picking is only the set-up. It takes a fraction of the time.
+     */
+    storeCoupon: (proposals: Proposals) => Promise<StoredCoupon>;
     cleanSlate: void;
 }
 
@@ -80,8 +103,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         // Before the page loads, so that its timers follow the clock.
         await page.clock.install();
         const passOnServer = async () => {
-            const app = await server.app.getWorker().getExport();
-            await (app as unknown as MovableClock).moveClock(DEADLINE_IN_MS);
+            await (await controlsOf(server.app)).moveClock(DEADLINE_IN_MS);
         };
         const passOnPage = async (page: Page) => {
             // Playwright would install the clock now, which leaves timers that are running behind.
@@ -100,7 +122,33 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         });
     },
 
-    // The address can change when the app is reset, so ask for it in every test.
+    storeCoupon: ({ server }, use) =>
+        use(async (proposals) => {
+            const answer = await server.app.fetch("/test/create-coupon", {
+                method: "POST",
+                body: JSON.stringify(proposals),
+            });
+            if (!answer.ok) throw new Error(`Couldn't store a coupon: ${await answer.text()}`);
+            const { id, participantIds } = (await answer.json()) as {
+                id: string;
+                participantIds: Record<string, string>;
+            };
+            const path = `/kupong/${id}`;
+            return {
+                path,
+                async openAs(page, name) {
+                    // As in src/coupon/deviceMemory.ts. It runs on every load, and may not undo
+                    // what the page has remembered since.
+                    const [key, value] = [`participant:${id}`, participantIds[name]];
+                    await page.addInitScript(
+                        `localStorage.getItem("${key}") ?? localStorage.setItem("${key}", "${value}");`,
+                    );
+                    await page.goto(path);
+                    await expectYouAre(page, name);
+                },
+            };
+        }),
+
     baseURL: async ({ server }, use) => use((await server.app.listen()).url.href),
 
     visit: async ({ browser, baseURL }, use) => {
@@ -114,13 +162,15 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         for (const visitor of visitors) await visitor.close();
     },
 
-    /** Empties the app's storage and cache after each test. */
+    /** Keeps a test from affecting the next one. After a failure, that one gets a new server. */
     cleanSlate: [
         async ({ server }, use, testInfo) => {
             await use();
-            if (testInfo.status !== testInfo.expectedStatus) server.app.debug();
+            // Not `debug`, which goes back to when the server started.
+            if (testInfo.status !== testInfo.expectedStatus) console.log(server.app.getLogs());
             server.svenskaSpel.reset();
-            await server.app.reset();
+            server.app.clearLogs();
+            await (await controlsOf(server.app)).startOver();
         },
         { auto: true },
     ],

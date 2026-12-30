@@ -2,8 +2,6 @@ import type { Locator } from "@playwright/test";
 
 import {
     agreed,
-    createCoupon,
-    expectSaved,
     expectSigns,
     expectVotes,
     holdSaves,
@@ -21,13 +19,14 @@ import { test } from "./twoPeople";
 const chip = (button: Locator, label: string) =>
     button.getByText(label, { exact: true }).filter({ visible: true });
 
-test("each button shows who picked the sign, with you first", async ({ page, friend, visit }) => {
-    const third = await visit(page.url());
-    await join(third, "Bosse");
-    await signButton(third, NEWCASTLE, "1").click();
-    await signButton(friend, NEWCASTLE, "1").click();
-    await signButton(friend, NEWCASTLE, "X").click();
-    await signButton(page, NEWCASTLE, "1").click();
+test("each button shows who picked the sign, with you first", async ({
+    page,
+    svenskaSpel,
+    storeCoupon,
+}) => {
+    svenskaSpel.openRounds(WEEK_52);
+    const coupon = await storeCoupon({ Bo: "1X", Bosse: "1", Åsa: "1" });
+    await coupon.openAs(page, "Åsa");
 
     const home = signButton(page, NEWCASTLE, "1");
     await expect(home).toHaveAccessibleName("1 Röster: Åsa, Bo, Bosse 4,00 26 % av folket");
@@ -83,9 +82,11 @@ test("someone has the same initials everywhere, also when choosing a name", asyn
     expect(await labelsIn(page.getByRole("dialog"))).toEqual(["Åsa", "Bo", "Åsn"]);
 });
 
-test("longer initials stay on one line", async ({ page, friend }) => {
+test("longer initials stay on one line", async ({ page, svenskaSpel, storeCoupon }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    for (const name of ["Anders", "Andreas"]) await join(friend, name);
+    svenskaSpel.openRounds(WEEK_52);
+    const coupon = await storeCoupon({ Åsa: "", Bo: "", Anders: "", Andreas: "" });
+    await coupon.openAs(page, "Åsa");
     const list = participantList(page);
     await expect(list.getByRole("listitem")).toHaveCount(4);
     await page.getByRole("button", { name: "Byt" }).click();
@@ -99,14 +100,14 @@ test("longer initials stay on one line", async ({ page, friend }) => {
     }
 });
 
-test("long initials stay inside their chip", async ({ page, friend }) => {
+test("long initials stay inside their chip", async ({ page, svenskaSpel, storeCoupon }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     // The first name is all of what the second one starts with, so neither can be shortened.
-    for (const name of ["Karl Johan Svensson", "Karl Johan Svensson yngre"]) {
-        await join(friend, name);
-        await signButton(friend, NEWCASTLE, "1").click();
-        await expectVotes(page, NEWCASTLE, name, "1");
-    }
+    const names = ["Karl Johan Svensson", "Karl Johan Svensson yngre"];
+    svenskaSpel.openRounds(WEEK_52);
+    const coupon = await storeCoupon({ Åsa: "", [names[0]]: "1", [names[1]]: "1" });
+    await coupon.openAs(page, "Åsa");
+    for (const name of names) await expectVotes(page, NEWCASTLE, name, "1");
 
     const long = chip(signButton(page, NEWCASTLE, "1"), "Karl Johan Svensson");
     const outside = await long.evaluate((element) => {
@@ -170,16 +171,17 @@ test("a live update doesn't get in the way of a tap", async ({ page, friend }) =
     await expectSigns(page, NEWCASTLE, "1");
 });
 
-test("five participants on the same sign fit a phone", async ({ page, svenskaSpel }) => {
+test("five participants on the same sign fit a phone", async ({
+    page,
+    svenskaSpel,
+    storeCoupon,
+}) => {
     svenskaSpel.openRounds(WEEK_52);
     await page.setViewportSize({ width: 375, height: 667 });
-    await createCoupon(page);
     const long = "Maximilianalexanderkristofferson";
-    for (const name of [`${long}a`, `${long}b`, "Bosse", "Cissi", "Åsa"]) {
-        await join(page, name);
-        await signButton(page, NEWCASTLE, "1").click();
-        await expectSaved(page);
-    }
+    const names = [`${long}a`, `${long}b`, "Bosse", "Cissi", "Åsa"];
+    const coupon = await storeCoupon(Object.fromEntries(names.map((name) => [name, "1"])));
+    await coupon.openAs(page, "Åsa");
 
     await expect(agreed(page, NEWCASTLE)).toBeVisible();
     expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(375);
