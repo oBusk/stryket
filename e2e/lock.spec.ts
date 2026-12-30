@@ -51,13 +51,17 @@ test("locks at the deadline without a reload, and can still be viewed", async ({
 
 const LATE = "Ändringen kom för sent och togs bort.";
 
-test("the server refuses a pick from a page whose clock is slow", async ({ page, svenskaSpel }) => {
-    await page.clock.install({ time: Date.now() - 60 * 60_000 });
-    const closed = await createClosingCoupon(page, svenskaSpel);
+test("the server refuses a pick from a page whose clock is slow", async ({
+    page,
+    svenskaSpel,
+    deadline,
+}) => {
+    svenskaSpel.openRounds({ number: 4985, closesAt: deadline.closesAt });
+    await createCoupon(page);
     await join(page, "Åsa");
     await signButton(page, NEWCASTLE, "1").click();
     await expectSaved(page);
-    await closed();
+    await deadline.passOnServer();
     await expect(page.getByText("Kupongen är låst")).toHaveCount(0);
 
     await signButton(page, NEWCASTLE, "X").click();
