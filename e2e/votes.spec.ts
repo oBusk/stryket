@@ -56,7 +56,7 @@ test("a participant has the same colour on every match and in the list", async (
     await signButton(friend, HULL, "2").click();
     await expectVotes(page, HULL, "Cissi", "2");
     const third = "rgb(214, 194, 255)";
-    const inList = (label: string) => participantList(page).locator(`[data-label="${label}"]`);
+    const inList = (label: string) => participantList(page).locator(`[data-initials="${label}"]`);
 
     await expect(chip(signButton(page, NEWCASTLE, "1"), "Ci")).toHaveCSS("background-color", third);
     await expect(chip(signButton(page, HULL, "2"), "Ci")).toHaveCSS("background-color", third);
@@ -75,13 +75,13 @@ test("you have the same chip as your friends see", async ({ page, friend }) => {
         );
 });
 
-/** The short names in a list, which are only drawn, as the full names are next to them. */
+/** The initials in a list, which are only drawn, as the full names are next to them. */
 const labelsIn = (list: Locator) =>
     list
-        .locator("[data-label]")
-        .evaluateAll((chips) => chips.map((chip) => chip.getAttribute("data-label")));
+        .locator("[data-initials]")
+        .evaluateAll((chips) => chips.map((chip) => chip.getAttribute("data-initials")));
 
-test("names are shortened the same way everywhere, also when choosing a name", async ({
+test("someone has the same initials everywhere, also when choosing a name", async ({
     page,
     friend,
 }) => {
@@ -96,7 +96,7 @@ test("names are shortened the same way everywhere, also when choosing a name", a
     expect(await labelsIn(page.getByRole("dialog"))).toEqual(["Åsa", "Bo", "Åsn"]);
 });
 
-test("longer short names stay on one line", async ({ page, friend }) => {
+test("longer initials stay on one line", async ({ page, friend }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     for (const name of ["Anders", "Andreas"]) await join(friend, name);
     const list = participantList(page);
@@ -105,14 +105,14 @@ test("longer short names stay on one line", async ({ page, friend }) => {
 
     for (const place of [list, page.getByRole("dialog")]) {
         const heightOf = async (label: string) =>
-            (await place.locator(`[data-label="${label}"]`).boundingBox())!.height;
+            (await place.locator(`[data-initials="${label}"]`).boundingBox())!.height;
         const oneLine = await heightOf("Bo");
         expect(await heightOf("Ande")).toBe(oneLine);
         expect(await heightOf("Andr")).toBe(oneLine);
     }
 });
 
-test("a long short name stays inside its chip", async ({ page, friend }) => {
+test("long initials stay inside their chip", async ({ page, friend }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     // The first name is all of what the second one starts with, so neither can be shortened.
     for (const name of ["Karl Johan Svensson", "Karl Johan Svensson yngre"]) {

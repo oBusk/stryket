@@ -1,6 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 
-import type { ShownParticipant } from "../coupon/chips";
+import type { ShownParticipant } from "../coupon/participants";
 import { Chip } from "./Chip";
 import { Dialog } from "./Dialog";
 import { Problem } from "./Problem";
@@ -55,7 +55,7 @@ export function JoinDialog(props: {
                                     onClick={() => props.onChoose(participant().id)}
                                     class="col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-sm bg-box px-4 py-3 text-left font-semibold wrap-anywhere text-lead disabled:cursor-default disabled:opacity-60"
                                 >
-                                    <Chip decorative look={participant().chip} />
+                                    <Chip decorative participant={participant()} />
                                     {participant().name}
                                     <svg
                                         aria-hidden="true"

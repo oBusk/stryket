@@ -1,6 +1,5 @@
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 
-import type { ShownParticipant } from "../coupon/chips";
 import { type ShownProposal, totalsOf } from "../coupon/proposal";
 import type { Round } from "../round/round";
 import { Chip } from "./Chip";
@@ -45,9 +44,9 @@ export function TotalsText(props: { proposal: ShownProposal; round: Round }) {
 /** Everyone on the coupon, with what their proposals add up to. */
 export function ParticipantList(props: {
     /** Missing until you have chosen a name. */
-    yours?: ShownParticipant;
-    /** You first, and then the others in the order they joined. */
-    participants: ShownParticipant[];
+    yours?: ShownProposal;
+    /** Yours first, and then the others' in the order they joined. */
+    proposals: ShownProposal[];
     round: Round;
     /** Whether the coupon is locked, so that nobody can be changed. */
     locked: boolean;
@@ -56,28 +55,29 @@ export function ParticipantList(props: {
     const headingId = createUniqueId();
 
     return (
-        <Show when={props.participants.length > 0}>
+        <Show when={props.proposals.length > 0}>
             <section aria-labelledby={headingId} class="mt-10 pb-4">
                 <h2 id={headingId} class="text-2xl/7 font-bold">
                     Deltagare
                 </h2>
                 <ul class="mt-3 chip-rows gap-x-2 gap-y-4">
-                    <For each={props.participants} keyed={({ id }) => id}>
-                        {(participant) => (
+                    <For each={props.proposals} keyed={({ participant }) => participant.id}>
+                        {(proposal) => (
                             <li class="col-span-full grid grid-cols-subgrid items-center">
-                                <Chip decorative look={participant().chip} />
+                                <Chip decorative participant={proposal().participant} />
                                 <div>
                                     <p class="font-semibold wrap-anywhere text-lead">
-                                        {participant().name}
-                                        {participant().id === props.yours?.id && " (du)"}
+                                        {proposal().participant.name}
+                                        {proposal().participant.id ===
+                                            props.yours?.participant.id && " (du)"}
                                     </p>{" "}
-                                    <TotalsText proposal={participant()} round={props.round} />
+                                    <TotalsText proposal={proposal()} round={props.round} />
                                 </div>
                                 <Show when={!props.locked}>
                                     <button
                                         type="button"
-                                        aria-label={`Ändra ${participant().name}`}
-                                        onClick={() => props.onEdit(participant().id)}
+                                        aria-label={`Ändra ${proposal().participant.name}`}
+                                        onClick={() => props.onEdit(proposal().participant.id)}
                                         class="button-plain p-2.5"
                                     >
                                         <svg

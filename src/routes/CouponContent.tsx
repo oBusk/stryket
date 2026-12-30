@@ -1,7 +1,6 @@
 import { Portal } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 
-import { chipsOf, type ShownParticipant } from "../coupon/chips";
 import {
     couponStateQuery,
     joinCoupon,
@@ -12,6 +11,7 @@ import {
 import { createOdds } from "../coupon/createOdds";
 import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
+import { type ShownParticipant, showParticipants } from "../coupon/participants";
 import type { Participant } from "../coupon/proposal";
 import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
@@ -48,7 +48,7 @@ export function CouponContent(props: {
         return [];
     });
     /** In the order they joined. */
-    const participants = createMemo((): Participant[] => {
+    const participants = createMemo((): ShownParticipant[] => {
         const { version, participants } = state();
         const byId = new Map(participants.map((participant) => [participant.id, participant]));
         // Changes work without a live connection, so the state may not include them yet.
@@ -57,7 +57,7 @@ export function CouponContent(props: {
             if (change.participant) byId.set(change.participantId, change.participant);
             else byId.delete(change.participantId);
         }
-        return [...byId.values()];
+        return showParticipants([...byId.values()]);
     });
     const me = createMemo(() => participants().find(({ id }) => id === myId()));
     const [askingName, setAskingName] = createSignal(false);
@@ -80,19 +80,13 @@ export function CouponContent(props: {
         couponId: () => props.couponId,
         state,
     });
-    /** In the order they joined. */
-    const everyone = createMemo((): ShownParticipant[] => {
-        const chips = chipsOf(participants());
-        return participants().map((participant, index) => ({
-            ...picks.proposalOf(participant),
-            chip: chips[index],
-        }));
+    /** Yours first, and then the others' in the order they joined. */
+    const proposals = createMemo(() => {
+        const you = me();
+        const others = participants().filter((participant) => participant !== you);
+        return (you ? [you, ...others] : others).map(picks.proposalOf);
     });
-    const yours = createMemo(() => everyone().find(({ id }) => id === myId()));
-    const youFirst = createMemo(() => {
-        const you = yours();
-        return you ? [you, ...everyone().filter(({ id }) => id !== you.id)] : everyone();
-    });
+    const yours = createMemo(() => proposals().find(({ participant }) => participant === me()));
 
     // While a phone was locked its connection may have died, or be waiting to be tried again.
     onSettled(() => {
@@ -214,14 +208,14 @@ export function CouponContent(props: {
                 matches={props.round.matches}
                 odds={odds()}
                 yours={yours()}
-                participants={youFirst()}
+                proposals={proposals()}
                 locked={locked()}
                 onTap={tap}
                 onRetry={retry}
             />
             <ParticipantList
                 yours={yours()}
-                participants={youFirst()}
+                proposals={proposals()}
                 round={props.round}
                 locked={locked()}
                 onEdit={setEditingId}
@@ -236,7 +230,7 @@ export function CouponContent(props: {
             </div>
             <Show when={askingName()}>
                 <JoinDialog
-                    participants={everyone()}
+                    participants={participants()}
                     locked={locked()}
                     onChoose={becomeParticipant}
                     onJoin={join}

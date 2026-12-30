@@ -5,10 +5,10 @@ export function sameName(a: string, b: string): boolean {
 }
 
 /**
- * The first two letters of each name, with more only for those that are the same, until they
+ * The initials of each name: its first two letters, with more only for those that are the same, until they
  * differ. A name that another one continues has no more letters to add, and stays whole.
  */
-export function shortNames(names: string[]): string[] {
+export function initialsOf(names: string[]): string[] {
     // By character, since some take up two places in a string.
     const spelled = names.map((name) => [...name.normalize()]);
     return spelled.map((letters, index) => {

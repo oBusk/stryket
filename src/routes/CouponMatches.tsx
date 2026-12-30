@@ -1,7 +1,7 @@
-import { createMemo, createUniqueId, For, Show } from "solid-js";
+import { createUniqueId, For, Show } from "solid-js";
 
-import type { ChipLook, ShownParticipant } from "../coupon/chips";
-import { isAgreed, type Pick } from "../coupon/proposal";
+import type { ShownParticipant } from "../coupon/participants";
+import { isAgreed, type ShownProposal } from "../coupon/proposal";
 import { type Match, type MatchOdds, type RoundOdds, type Sign, SIGNS } from "../round/round";
 import { Chip } from "./Chip";
 
@@ -10,36 +10,24 @@ const oddsFormat = new Intl.NumberFormat("sv-SE", {
     maximumFractionDigits: 2,
 });
 
-/** What one person has picked for a match, and how they are shown on the buttons. */
-interface Vote {
-    /** What screen readers say. */
-    name: string;
-    chip: ChipLook;
-    pick: Pick;
-}
-
 export function CouponMatches(props: {
     matches: Match[];
     odds: RoundOdds;
     /** Missing until you have chosen a name. */
-    yours?: ShownParticipant;
-    /** You first, and then the others in the order they joined. */
-    participants: ShownParticipant[];
+    yours?: ShownProposal;
+    /** Yours first, and then the others' in the order they joined. */
+    proposals: ShownProposal[];
     locked: boolean;
     onTap: (match: number, sign: Sign) => void;
     /** Tries again to save a pick that failed. */
     onRetry: (match: number) => void;
 }) {
-    const votesOn = (match: number): Vote[] =>
-        props.participants.map(({ name, chip, pickOf }) => ({ name, chip, pick: pickOf(match) }));
-
     return (
         <>
             <NumbersExplanation odds={props.odds} />
             <For each={props.matches}>
                 {(match) => {
                     const headingId = createUniqueId();
-                    const votes = createMemo(() => votesOn(match.number));
                     return (
                         <article class="mt-6">
                             <div class="flex items-baseline justify-between gap-2">
@@ -55,7 +43,9 @@ export function CouponMatches(props: {
                                             "rounded-sm border-2 border-print px-1.5 font-semibold",
                                             {
                                                 invisible: !isAgreed(
-                                                    votes().map(({ pick }) => pick),
+                                                    props.proposals.map(({ pickOf }) =>
+                                                        pickOf(match.number),
+                                                    ),
                                                 ),
                                             },
                                         ]}
@@ -86,7 +76,14 @@ export function CouponMatches(props: {
                                                     props.odds[match.number]?.svenskaFolket?.[sign]
                                                 }
                                                 disabled={props.locked}
-                                                votes={votes()}
+                                                everyone={props.proposals.map(
+                                                    ({ participant }) => participant,
+                                                )}
+                                                voters={props.proposals
+                                                    .filter(({ pickOf }) =>
+                                                        pickOf(match.number).includes(sign),
+                                                    )
+                                                    .map(({ participant }) => participant)}
                                                 onTap={() => props.onTap(match.number, sign)}
                                             />
                                         </li>
@@ -151,12 +148,12 @@ function SignButton(props: {
     odds?: number;
     svenskaFolket?: number;
     disabled: boolean;
-    /** Everyone's for the match, also those with other signs. */
-    votes: Vote[];
+    /** Everyone on the coupon, also those who picked something else or nothing. */
+    everyone: ShownParticipant[];
+    /** Those who picked the sign, in the same order. */
+    voters: ShownParticipant[];
     onTap: () => void;
 }) {
-    const voters = createMemo(() => props.votes.filter(({ pick }) => pick.includes(props.sign)));
-
     return (
         <button
             type="button"
@@ -184,11 +181,9 @@ function SignButton(props: {
                 <span class="grid h-9 w-7 shrink-0 place-items-center text-3xl/none font-bold">
                     {props.sign}
                 </span>
-                <Show when={voters().length > 0}>
+                <Show when={props.voters.length > 0}>
                     <span class="sr-only">
-                        {`Röster: ${voters()
-                            .map(({ name }) => name)
-                            .join(", ")}`}
+                        {`Röster: ${props.voters.map(({ name }) => name).join(", ")}`}
                     </span>
                 </Show>
                 {/* Never what a finger is on, or a tap would be lost when a live update replaces
@@ -200,8 +195,8 @@ function SignButton(props: {
                 >
                     {/* Takes up the space that is needed if everyone picks this sign, so that the
                         matches stay in place when someone does. */}
-                    <VoteChips votes={props.votes} class="invisible" />
-                    <VoteChips votes={voters()} />
+                    <Chips participants={props.everyone} class="invisible" />
+                    <Chips participants={props.voters} />
                 </span>
                 <Show when={props.svenskaFolket !== undefined}>
                     <span
@@ -228,10 +223,12 @@ function SignButton(props: {
     );
 }
 
-function VoteChips(props: { votes: Vote[]; class?: string }) {
+function Chips(props: { participants: ShownParticipant[]; class?: string }) {
     return (
         <span class={["flex flex-wrap gap-0.5", props.class]}>
-            <For each={props.votes}>{(vote) => <Chip look={vote.chip} />}</For>
+            <For each={props.participants}>
+                {(participant) => <Chip participant={participant} />}
+            </For>
         </span>
     );
 }
