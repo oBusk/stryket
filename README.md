@@ -22,7 +22,8 @@ in a chat. Here they fill in the same coupon instead:
 ## Not affiliated with Svenska Spel
 
 This is an independent hobby project. It takes no bets and handles no money. Rounds, odds and
-betting shares come from Svenska Spel's undocumented API, so it can stop working without notice.
+Svenska folket (the share of bets on each sign) come from Svenska Spel's undocumented API, so it
+can stop working without notice.
 
 ## How it's built
 
@@ -68,4 +69,5 @@ Coupon links are secret, so leave them out of public issues.
 ## License
 
 [MIT-0](LICENSE): do what you like with it, without attribution and without warranty. This doesn't
-cover the saved answers from Svenska Spel in `src/round/fixtures`, which are only used for tests.
+cover the saved answers from Svenska Spel in `src/round/fixtures`, used for tests and development,
+which aren't mine to license.
