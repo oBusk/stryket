@@ -168,8 +168,12 @@ test("shows a chosen sign by more than its colour", async ({ page }) => {
 
     await signButton(page, NEWCASTLE, "X").click();
 
-    await expect(signs.nth(1).getByTestId("pencil-stroke")).toBeVisible();
     await expect(strokes).toHaveCount(1);
+    const stroke = signs.nth(1).getByTestId("pencil-stroke");
+    await expect(stroke).toBeVisible();
+    // An element that paints nothing counts as visible too.
+    await expect(stroke).toHaveCSS("background-color", "rgb(255, 92, 92)");
+    await expect(stroke).toHaveCSS("clip-path", "inset(0px)");
     await expect(page.getByRole("list", { name: `1. ${NEWCASTLE}` })).toBeVisible();
 });
 

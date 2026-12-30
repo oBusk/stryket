@@ -37,7 +37,7 @@ function MarkedSigns() {
                         ]}
                     >
                         <Show when={sign === "X"}>
-                            <span class="absolute inset-0 -z-1 delay-300 duration-500 pencil-stroke" />
+                            <span class="absolute inset-0 -z-1 pencil-stroke delay-300 duration-500" />
                         </Show>
                         {sign}
                     </span>

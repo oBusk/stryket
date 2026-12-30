@@ -94,18 +94,16 @@
     @apply grid grid-cols-[fit-content(6rem)_minmax(0,1fr)_auto];
 }
 
-/* The logo's pencil stroke, which is drawn from the lower left when it appears. */
+/* The logo's pencil stroke, which is drawn from the lower left when it appears. It can be given
+   another pace with `duration-*` and `delay-*`. */
 @utility pencil-stroke {
     background: var(--color-pencil);
     mask: url("./pencil.svg") center / contain no-repeat;
     forced-color-adjust: none;
     clip-path: inset(0);
-    transition: clip-path 200ms ease-out;
+    @apply transition-[clip-path] ease-out motion-reduce:transition-none;
 
     @starting-style {
         clip-path: inset(100% 100% 0 0);
-    }
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
     }
 }
