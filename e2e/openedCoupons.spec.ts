@@ -34,6 +34,7 @@ test("lists coupons opened on this device, the last opened first", async ({ page
 
     await page.goto("/");
     await expect(heading(page)).toBeVisible();
+    await expect(page.getByText("Listan sparas bara på den här enheten.")).toBeVisible();
     await expect(coupons(page)).toHaveText(["Stryktipset v 52", "Stryktipset v 52 Oscar, Anna"]);
 
     await coupons(page).nth(1).getByRole("link").click();

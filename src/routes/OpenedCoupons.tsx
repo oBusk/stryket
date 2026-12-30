@@ -10,6 +10,7 @@ export function OpenedCoupons() {
         // Hidden while it has no coupons, also when those it had can't be found.
         <section class="mt-10 hidden has-[li]:block">
             <h2 class="text-2xl/7 font-bold">Dina kuponger</h2>
+            <p class="mt-1">Listan sparas bara på den här enheten.</p>
             <ul class="mt-3 grid gap-2">
                 <For each={openedCoupons()}>
                     {(id) => (
