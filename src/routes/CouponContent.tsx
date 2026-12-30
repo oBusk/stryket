@@ -66,7 +66,13 @@ export function CouponContent(props: {
     const [editingId, setEditingId] = createSignal<string | null>(null);
     const editing = createMemo(() => participants().find(({ id }) => id === editingId()));
 
-    createEffect(() => props.couponId, rememberOpened);
+    const hasParticipants = createMemo(() => participants().length > 0);
+    createEffect(
+        () => (hasParticipants() ? props.couponId : null),
+        (couponId) => {
+            if (couponId !== null) rememberOpened(couponId);
+        },
+    );
 
     const closed = createClosed(() => props.round.closesAt);
     // The device's clock can be slow, but the server refuses changes all the same.

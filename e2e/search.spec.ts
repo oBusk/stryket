@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, loseCoupon } from "./couponPage";
+import { createCoupon, join, loseCoupon } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -70,6 +70,7 @@ test("a page that turns out not to exist is hidden, though the one before it was
     page,
 }) => {
     await createCoupon(page);
+    await join(page, "Oscar");
     const coupon = page.url();
     await page.goto("/");
     const link = page.getByRole("listitem").getByRole("link", { name: "Stryktipset v 52" });
