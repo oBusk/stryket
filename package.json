@@ -11,7 +11,7 @@
         "preview": "vite build && wrangler preview",
         "typecheck": "wrangler types && tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
         "test": "vitest run",
-        "test:browser": "playwright install chromium --only-shell && vite build && playwright test",
+        "test:browser": "[ \"$CLAUDE_CODE_REMOTE\" = true ] || playwright install chromium --only-shell && vite build && playwright test",
         "lint": "oxlint",
         "fmt": "oxfmt",
         "fmt:check": "oxfmt --check"

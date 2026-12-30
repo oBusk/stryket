@@ -1,5 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
+/** Claude Code cloud sessions come with a browser. `pnpm test:browser` doesn't install one there. */
+const inCloudSession = process.env.CLAUDE_CODE_REMOTE === "true";
+
 export default defineConfig({
     testDir: "e2e",
     fullyParallel: true,
@@ -7,6 +10,8 @@ export default defineConfig({
     use: {
         // Far from Sweden, so a time shown in the browser's own time zone fails the test.
         timezoneId: "America/New_York",
-        trace: "retain-on-failure",
+        // Keeping a failed test's trace means recording every test, which is slow in a cloud session.
+        trace: inCloudSession ? "off" : "retain-on-failure",
+        launchOptions: inCloudSession ? { executablePath: "/opt/pw-browsers/chromium" } : {},
     },
 });
