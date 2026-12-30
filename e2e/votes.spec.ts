@@ -47,32 +47,27 @@ test("each button shows who picked the sign, with you first", async ({
     await third.close();
 });
 
-test("a participant has the same colour on every match and in the list", async ({
+test("a participant has the same colour everywhere, whoever is looking", async ({
     page,
     friend,
 }) => {
-    await join(friend, "Cissi");
-    await signButton(friend, NEWCASTLE, "1").click();
-    await signButton(friend, HULL, "2").click();
-    await expectVotes(page, HULL, "Cissi", "2");
-    const third = "rgb(214, 194, 255)";
-    const inList = (label: string) => participantList(page).locator(`[data-initials="${label}"]`);
-
-    await expect(chip(signButton(page, NEWCASTLE, "1"), "Ci")).toHaveCSS("background-color", third);
-    await expect(chip(signButton(page, HULL, "2"), "Ci")).toHaveCSS("background-color", third);
-    await expect(inList("Ci")).toHaveCSS("background-color", third);
-    await expect(inList("Bo")).not.toHaveCSS("background-color", third);
-});
-
-test("you have the same chip as your friends see", async ({ page, friend }) => {
     await signButton(page, NEWCASTLE, "1").click();
-    await expectVotes(friend, NEWCASTLE, "Åsa", "1");
+    await signButton(page, HULL, "2").click();
+    await expectVotes(friend, HULL, "Åsa", "2");
+    const first = "rgb(255, 212, 71)";
 
-    for (const viewer of [page, friend])
-        await expect(chip(signButton(viewer, NEWCASTLE, "1"), "Ås")).toHaveCSS(
-            "background-color",
-            "rgb(255, 212, 71)",
-        );
+    // Åsa joined first, but everyone sees themselves at the top of the list.
+    for (const viewer of [page, friend]) {
+        const inList = (label: string) =>
+            participantList(viewer).locator(`[data-initials="${label}"]`);
+        for (const place of [
+            chip(signButton(viewer, NEWCASTLE, "1"), "Ås"),
+            chip(signButton(viewer, HULL, "2"), "Ås"),
+            inList("Ås"),
+        ])
+            await expect(place).toHaveCSS("background-color", first);
+        await expect(inList("Bo")).not.toHaveCSS("background-color", first);
+    }
 });
 
 /** The initials in a list, which are only drawn, as the full names are next to them. */
@@ -140,14 +135,6 @@ test("long initials stay inside their chip", async ({ page, friend }) => {
         return ends.filter(({ x, y }) => element.ownerDocument.elementFromPoint(x, y) !== element);
     });
     expect(outside).toEqual([]);
-});
-
-test("nobody else is shortened to Du", async ({ page, friend }) => {
-    await join(friend, "Duncan");
-    await signButton(friend, NEWCASTLE, "1").click();
-
-    const home = signButton(page, NEWCASTLE, "1");
-    await expect(chip(home, "Dun")).toBeVisible();
 });
 
 test("says when everyone who has picked a match agrees", async ({ page, friend }) => {

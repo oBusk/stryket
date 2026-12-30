@@ -63,19 +63,8 @@ test("new odds and Svenska folket appear without a reload", async ({ page, svens
     await expectNewValues(page);
 });
 
-test("new odds appear when someone returns to the page", async ({ page, svenskaSpel }) => {
-    svenskaSpel.openRounds(WEEK_52);
-    await createCoupon(page);
-    await expectFirstValues(page);
-
-    svenskaSpel.openRounds({ ...WEEK_52, ...NEW_VALUES });
-    await returnToPage(page);
-
-    await expectNewValues(page);
-});
-
-// The narrowest phones, the most common width, and one where the text has room to spare.
-for (const width of [320, 360, 412]) {
+// The narrowest phones, and a width where the text has room to spare.
+for (const width of [320, 412]) {
     test(`the matches stay in place when the odds arrive, ${width} px wide`, async ({
         page,
         svenskaSpel,

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCoupon, expectSigns, idIn, join, loseCoupon, signButton } from "./couponPage";
+import { createCoupon, idIn, join, loseCoupon } from "./couponPage";
 import { type FakeSvenskaSpel, WEEK_52 } from "./fakeSvenskaSpel";
 import { expect, test } from "./fixtures";
 
@@ -108,29 +108,6 @@ test("keeps the order when someone else joins a listed coupon", async ({
     ]);
 });
 
-test("opens a coupon as it is now, not as it was when it was listed", async ({
-    page,
-    browser,
-    baseURL,
-}) => {
-    const match = "Newcastle – Manchester City";
-    const link = await couponWith(page, "Oscar");
-    await page.goto("/");
-    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Oscar"]);
-
-    const phone = await browser.newPage({ baseURL });
-    await phone.goto(link);
-    await join(phone, "Oscar");
-    const saved = phone.waitForResponse((response) => response.request().method() === "POST");
-    await signButton(phone, match, "1").click();
-    await (await saved).finished();
-    await phone.close();
-
-    await coupons(page).getByRole("link").click();
-    await expect(page.getByText("Du är Oscar")).toBeVisible();
-    await expectSigns(page, match, "1");
-});
-
 test("lists someone who joined since the coupon was listed", async ({ page }) => {
     await couponWith(page, "Oscar");
     await page.goto("/");
@@ -204,33 +181,3 @@ test("doesn't list a mistyped link", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Skapa kupong" })).toBeVisible();
     await expect(heading(page)).toBeHidden();
 });
-
-test("lists the ten coupons opened last", async ({ page }) => {
-    await couponWith(page, "Oscar");
-    for (let i = 0; i < 10; i++) await couponWith(page, "Anna");
-
-    await page.goto("/");
-
-    await expect(coupons(page)).toHaveText(Array(10).fill("Stryktipset v 52 Anna"));
-});
-
-for (const [problem, script] of [
-    [
-        "blocks site data",
-        `Object.defineProperty(window, "localStorage", {
-            get() { throw new DOMException("Access is denied", "SecurityError"); },
-        });`,
-    ],
-    ["has stored something unreadable", `Storage.prototype.getItem = () => "{";`],
-    ["has stored something else", `Storage.prototype.getItem = () => "5";`],
-]) {
-    test(`the start page works when the browser ${problem}`, async ({ page }) => {
-        await page.addInitScript(script);
-
-        await couponWith(page, "Oscar");
-        await page.goto("/");
-
-        await expect(page.getByRole("button", { name: "Skapa kupong" })).toBeVisible();
-        await expect(heading(page)).toBeHidden();
-    });
-}

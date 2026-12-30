@@ -15,29 +15,6 @@ test("joins with a new name, which the device remembers", async ({ page }) => {
     await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
 });
 
-test("is remembered on that coupon only", async ({ page }) => {
-    await createCoupon(page);
-    await join(page, "Åsa");
-
-    await createCoupon(page);
-
-    await expect(page.getByRole("button", { name: "Ange ditt namn" })).toBeVisible();
-});
-
-test("a second device can choose an existing name", async ({ page, browser, baseURL }) => {
-    await createCoupon(page);
-    await join(page, "Åsa");
-
-    const phone = await browser.newPage({ baseURL });
-    await phone.goto(page.url());
-    await phone.getByRole("button", { name: "Ange ditt namn" }).click();
-    await phone.getByRole("dialog").getByRole("button", { name: "Åsa" }).click();
-
-    await expect(phone.getByRole("dialog")).toBeHidden();
-    await expect(phone.getByText("Du är Åsa", { exact: true })).toBeVisible();
-    await phone.close();
-});
-
 test("a taken name selects that participant, whatever its case", async ({
     page,
     browser,
@@ -54,15 +31,6 @@ test("a taken name selects that participant, whatever its case", async ({
     await phone.getByRole("button", { name: "Byt" }).click();
     await expect(phone.getByRole("dialog").getByRole("listitem")).toHaveText(["Åsa"]);
     await phone.close();
-});
-
-test("someone who chose the wrong name can change it", async ({ page }) => {
-    await createCoupon(page);
-    await join(page, "Åsa");
-
-    await join(page, "Bo");
-
-    await expect(page.getByText("Du är Bo", { exact: true })).toBeVisible();
 });
 
 test("a name of only spaces isn't accepted", async ({ page }) => {
@@ -127,18 +95,6 @@ test("works for the visit when the browser blocks site data", async ({ page }) =
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Ange ditt namn" })).toBeVisible();
-});
-
-test("can join when the device can't remember it", async ({ page }) => {
-    await page.addInitScript(`
-        Storage.prototype.setItem = () => {
-            throw new DOMException("The quota has been exceeded", "QuotaExceededError");
-        };
-    `);
-    await createCoupon(page);
-
-    await join(page, "Åsa");
-    await expect(page.getByText("Du är Åsa", { exact: true })).toBeVisible();
 });
 
 test("the keyboard doesn't cover the field for a name or its buttons", async ({

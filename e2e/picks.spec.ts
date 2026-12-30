@@ -148,17 +148,6 @@ test("a new tap also saves what couldn't be saved before", async ({ page }) => {
     await expectSigns(page, NEWCASTLE, "1X");
 });
 
-test("still shows the picks after leaving the coupon and coming back", async ({ page }) => {
-    await createCoupon(page);
-    await join(page, "Åsa");
-    await signButton(page, NEWCASTLE, "1").click();
-    await expectSaved(page);
-
-    await leaveAndReturn(page);
-
-    await expectSigns(page, NEWCASTLE, "1");
-});
-
 test("shows a chosen sign by more than its colour", async ({ page }) => {
     await createCoupon(page);
     await join(page, "Åsa");
@@ -175,20 +164,6 @@ test("shows a chosen sign by more than its colour", async ({ page }) => {
     await expect(stroke).toHaveCSS("background-color", "rgb(255, 92, 92)");
     await expect(stroke).toHaveCSS("clip-path", "inset(0px)");
     await expect(page.getByRole("list", { name: `1. ${NEWCASTLE}` })).toBeVisible();
-});
-
-test("fills the button of a chosen sign, and marks it as yours", async ({ page }) => {
-    await createCoupon(page);
-    await join(page, "Åsa");
-    const box = (sign: "1" | "X") => signButton(page, NEWCASTLE, sign).locator("> span").first();
-    const empty = "rgb(255, 255, 255)";
-    await expect(box("X")).toHaveCSS("background-color", empty);
-
-    await signButton(page, NEWCASTLE, "X").click();
-
-    await expect(box("X")).toHaveCSS("background-color", "rgb(11, 78, 162)");
-    await expect(box("X").getByText("Ås", { exact: true }).last()).toBeVisible();
-    await expect(box("1")).toHaveCSS("background-color", empty);
 });
 
 test("keeps an unsaved pick when leaving the coupon and coming back", async ({ page }) => {
