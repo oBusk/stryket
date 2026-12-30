@@ -1,7 +1,7 @@
 import { Portal } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 
-import { chipsOf } from "../coupon/chips";
+import { chipsOf, type ShownParticipant } from "../coupon/chips";
 import {
     couponStateQuery,
     joinCoupon,
@@ -12,7 +12,7 @@ import {
 import { createOdds } from "../coupon/createOdds";
 import { createPicks } from "../coupon/createPicks";
 import { rememberedParticipant, rememberOpened, rememberParticipant } from "../coupon/deviceMemory";
-import type { Participant, ShownParticipant } from "../coupon/proposal";
+import type { Participant } from "../coupon/proposal";
 import { createClosed } from "../round/createClosed";
 import type { Round, Sign } from "../round/round";
 import { CouponMatches } from "./CouponMatches";

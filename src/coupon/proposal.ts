@@ -23,18 +23,6 @@ export interface ShownProposal {
     statusOf: (match: number) => PickStatus;
 }
 
-/** What stands for a participant where there is little room for their name. */
-export interface ChipLook {
-    label: string;
-    /** Yours, or which of the others' colours. Those start over when they run out. */
-    color: "yours" | number;
-}
-
-/** A participant as the page shows them to you, with their proposal. */
-export interface ShownParticipant extends ShownProposal {
-    chip: ChipLook;
-}
-
 /** Everything on a coupon that its participants change, and whether they still can. */
 export interface CouponState {
     /** Goes up with every change, so that of two states it's clear which is newer. */

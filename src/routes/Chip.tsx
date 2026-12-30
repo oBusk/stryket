@@ -1,4 +1,4 @@
-import type { ChipLook } from "../coupon/proposal";
+import type { ChipLook } from "../coupon/chips";
 
 /** Light enough for dark text, and none of them red, which is yours. */
 const COLORS = ["bg-chip-0", "bg-chip-1", "bg-chip-2", "bg-chip-3", "bg-chip-4", "bg-chip-5"];

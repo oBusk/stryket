@@ -1,6 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 
-import type { ShownParticipant } from "../coupon/proposal";
+import type { ShownParticipant } from "../coupon/chips";
 import { Chip } from "./Chip";
 import { Dialog } from "./Dialog";
 import { Problem } from "./Problem";

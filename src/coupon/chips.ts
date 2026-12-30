@@ -1,5 +1,17 @@
 import { shortNames } from "./names";
-import type { ChipLook, Participant } from "./proposal";
+import type { Participant, ShownProposal } from "./proposal";
+
+/** What stands for a participant where there is little room for their name. */
+export interface ChipLook {
+    label: string;
+    /** Yours, or which of the others' colours. Those start over when they run out. */
+    color: "yours" | number;
+}
+
+/** A participant as the page shows them to you, with their proposal. */
+export interface ShownParticipant extends ShownProposal {
+    chip: ChipLook;
+}
 
 /** What stands for you, instead of your name. */
 export const YOUR_CHIP: ChipLook = { label: "Du", color: "yours" };

@@ -1,7 +1,7 @@
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 
-import { YOUR_CHIP } from "../coupon/chips";
-import { type ChipLook, isAgreed, type Pick, type ShownParticipant } from "../coupon/proposal";
+import { type ChipLook, type ShownParticipant, YOUR_CHIP } from "../coupon/chips";
+import { isAgreed, type Pick } from "../coupon/proposal";
 import { type Match, type MatchOdds, type RoundOdds, type Sign, SIGNS } from "../round/round";
 import { Chip } from "./Chip";
 
