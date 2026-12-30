@@ -28,9 +28,11 @@ export async function join(page: Page, name: string): Promise<void> {
     await page.getByRole("dialog").waitFor({ state: "hidden" });
 }
 
+/** The list of participants, with its heading. */
+export const participantList = (page: Page) => page.getByRole("region", { name: "Deltagare" });
+
 /** Everyone in the list of participants, with their totals. */
-export const participants = (page: Page) =>
-    page.getByRole("region", { name: "Deltagare" }).getByRole("listitem");
+export const participants = (page: Page) => participantList(page).getByRole("listitem");
 
 /** Opens the dialog for changing a participant, from the list of participants. */
 export async function editParticipant(page: Page, name: string) {

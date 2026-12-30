@@ -44,8 +44,7 @@ export function JoinDialog(props: {
             onClose={() => props.onClose()}
         >
             <Show when={props.participants.length > 0}>
-                {/* The chips are as wide as the widest one, up to a limit. */}
-                <ul class="mt-3 grid grid-cols-[fit-content(6rem)_minmax(0,1fr)_auto] gap-2">
+                <ul class="mt-3 chip-rows gap-2">
                     {/* By id, or a live update would replace a button that is being tapped. */}
                     <For each={props.participants} keyed={({ id }) => id}>
                         {(participant) => (
@@ -56,9 +55,7 @@ export function JoinDialog(props: {
                                     onClick={() => props.onChoose(participant().id)}
                                     class="col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-sm bg-box px-4 py-3 text-left font-semibold wrap-anywhere text-lead disabled:cursor-default disabled:opacity-60"
                                 >
-                                    <span class="grid justify-items-start">
-                                        <Chip decorative look={participant().chip} />
-                                    </span>
+                                    <Chip decorative look={participant().chip} />
                                     {participant().name}
                                     <svg
                                         aria-hidden="true"

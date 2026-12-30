@@ -6,8 +6,8 @@
      you have picked is filled in, so that it stands out at a glance, and has the logo's
      `pencil` stroke across it.
    - `lead` is what people have written themselves, such as their names.
-   - `you` is your own chip, and the others take turns with the `chip` colours. Those are the
-     same in light and dark.
+   - `you` is the text and outline of your own chip, on `box`. The others' chips are filled, and
+     take turns with the `chip` colours, which are the same in light and dark.
    The rest have a light and a dark value, and follow the device's setting. */
 :root {
     color-scheme: light dark;
@@ -86,6 +86,12 @@
 
 @utility text-field {
     @apply w-full rounded-sm border-2 border-transparent bg-box px-3.5 py-2.5 text-lead;
+}
+
+/* Rows of a chip, a name and an action. The chips have a column that is as wide as the widest
+   one, up to a limit. */
+@utility chip-rows {
+    @apply grid grid-cols-[fit-content(6rem)_minmax(0,1fr)_auto];
 }
 
 /* The logo's pencil stroke, which is drawn from the lower left when it appears. */

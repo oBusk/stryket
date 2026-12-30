@@ -63,14 +63,11 @@ export function ParticipantList(props: {
                 <h2 id={headingId} class="text-2xl/7 font-bold">
                     Deltagare
                 </h2>
-                {/* The chips are as wide as the widest one, up to a limit. */}
-                <ul class="mt-3 grid grid-cols-[fit-content(6rem)_minmax(0,1fr)_auto] gap-x-2 gap-y-4">
+                <ul class="mt-3 chip-rows gap-x-2 gap-y-4">
                     <For each={everyone()} keyed={({ id }) => id}>
                         {(participant) => (
                             <li class="col-span-full grid grid-cols-subgrid items-center">
-                                <span class="grid justify-items-start">
-                                    <Chip decorative look={participant().chip} />
-                                </span>
+                                <Chip decorative look={participant().chip} />
                                 <div>
                                     <p class="font-semibold wrap-anywhere text-lead">
                                         {participant().name}

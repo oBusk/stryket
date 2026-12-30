@@ -10,6 +10,7 @@ import {
     join,
     matchArticle,
     NEWCASTLE,
+    participantList,
     signButton,
 } from "./couponPage";
 import { WEEK_52 } from "./fakeSvenskaSpel";
@@ -62,8 +63,7 @@ test("a participant has the same colour on every match and in the list", async (
     await signButton(friend, HULL, "2").click();
     await expectVotes(page, HULL, "Cissi", "2");
     const third = "rgb(214, 194, 255)";
-    const inList = (label: string) =>
-        page.getByRole("region", { name: "Deltagare" }).locator(`[data-label="${label}"]`);
+    const inList = (label: string) => participantList(page).locator(`[data-label="${label}"]`);
 
     await expect(chip(signButton(page, NEWCASTLE, "1"), "Ci")).toHaveCSS("background-color", third);
     await expect(chip(signButton(page, HULL, "2"), "Ci")).toHaveCSS("background-color", third);
@@ -87,11 +87,7 @@ test("names are shortened the same way everywhere, also when choosing a name", a
     await expectVotes(page, NEWCASTLE, "Åsne", "1");
 
     await expect(chip(signButton(page, NEWCASTLE, "1"), "Ås")).toBeVisible();
-    expect(await labelsIn(page.getByRole("region", { name: "Deltagare" }))).toEqual([
-        "Du",
-        "Bo",
-        "Ås",
-    ]);
+    expect(await labelsIn(participantList(page))).toEqual(["Du", "Bo", "Ås"]);
     await page.getByRole("button", { name: "Byt" }).click();
     expect(await labelsIn(page.getByRole("dialog"))).toEqual(["Du", "Bo", "Ås"]);
 });
@@ -99,7 +95,7 @@ test("names are shortened the same way everywhere, also when choosing a name", a
 test("longer short names stay on one line", async ({ page, friend }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     for (const name of ["Anders", "Andreas"]) await join(friend, name);
-    const list = page.getByRole("region", { name: "Deltagare" });
+    const list = participantList(page);
     await expect(list.getByRole("listitem")).toHaveCount(4);
     await page.getByRole("button", { name: "Byt" }).click();
 
@@ -110,6 +106,36 @@ test("longer short names stay on one line", async ({ page, friend }) => {
         expect(await heightOf("Ande")).toBe(oneLine);
         expect(await heightOf("Andr")).toBe(oneLine);
     }
+});
+
+test("a long short name stays inside its chip", async ({ page, friend }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    // The first name is all of what the second one starts with, so neither can be shortened.
+    for (const name of ["Karl Johan Svensson", "Karl Johan Svensson yngre"]) {
+        await join(friend, name);
+        await signButton(friend, NEWCASTLE, "1").click();
+        await expectVotes(page, NEWCASTLE, name, "1");
+    }
+
+    const long = chip(signButton(page, NEWCASTLE, "1"), "Karl Johan Svensson");
+    const outside = await long.evaluate((element) => {
+        const text = element.ownerDocument.createRange();
+        text.selectNodeContents(element);
+        const ends = [...text.getClientRects()].flatMap(({ left, right, top, bottom }) =>
+            [left + 1, right - 1].map((x) => ({ x, y: (top + bottom) / 2 })),
+        );
+        // Text is found wherever it stands, so leave only the chip's shape. What is outside a
+        // rounded corner isn't part of it.
+        const { width, height } = element.getBoundingClientRect();
+        Object.assign(element.style, {
+            width: `${width}px`,
+            height: `${height}px`,
+            pointerEvents: "auto",
+        });
+        element.textContent = "";
+        return ends.filter(({ x, y }) => element.ownerDocument.elementFromPoint(x, y) !== element);
+    });
+    expect(outside).toEqual([]);
 });
 
 test("nobody else is shortened to Du", async ({ page, friend }) => {
