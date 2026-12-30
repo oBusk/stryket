@@ -19,19 +19,19 @@ async function couponWith(page: Page, ...names: string[]): Promise<string> {
 
 test("lists coupons opened on this device, the last opened first", async ({ page }) => {
     const shared = await couponWith(page, "Oscar", "Anna");
-    await couponWith(page);
+    await couponWith(page, "Bo");
 
     await page.goto("/");
     await expect(heading(page)).toBeVisible();
     await expect(page.getByText("Listan sparas bara på den här enheten.")).toBeVisible();
-    await expect(coupons(page)).toHaveText(["Stryktipset v 52", "Stryktipset v 52 Oscar, Anna"]);
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Bo", "Stryktipset v 52 Oscar, Anna"]);
 
     await coupons(page).nth(1).getByRole("link").click();
     await expect(page).toHaveURL(shared);
     await expect(page.getByText("Du är Anna")).toBeVisible();
 
     await page.goBack();
-    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Oscar, Anna", "Stryktipset v 52"]);
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Oscar, Anna", "Stryktipset v 52 Bo"]);
 });
 
 test("lists a coupon that someone else created once it has been opened", async ({
@@ -51,6 +51,33 @@ test("lists a coupon that someone else created once it has been opened", async (
     await friend.goto("/");
     await expect(coupons(friend)).toHaveText(["Stryktipset v 52 Oscar"]);
     await friend.close();
+});
+
+test("doesn't list a coupon that was left before anyone joined", async ({ page }) => {
+    await couponWith(page);
+    await expect(page.getByRole("button", { name: "Ange ditt namn" })).toBeVisible();
+
+    await page.goto("/");
+
+    await expect(page.getByRole("button", { name: "Skapa kupong" })).toBeVisible();
+    await expect(heading(page)).toBeHidden();
+});
+
+test("lists an empty coupon once someone else joins it while it is open", async ({
+    page,
+    browser,
+    baseURL,
+}) => {
+    const link = await couponWith(page);
+    const friend = await browser.newPage({ baseURL });
+    await friend.goto(link);
+    await join(friend, "Anna");
+    await friend.close();
+    await expect(page.getByText("Anna", { exact: true }).first()).toBeVisible();
+
+    await page.goto("/");
+
+    await expect(coupons(page)).toHaveText(["Stryktipset v 52 Anna"]);
 });
 
 test("opens a coupon as it is now, not as it was when it was listed", async ({
@@ -122,7 +149,7 @@ test("leaves out a coupon that can't be found", async ({ page }) => {
 });
 
 test("shows no empty list when its only coupon can't be found", async ({ page }) => {
-    const gone = await couponWith(page);
+    const gone = await couponWith(page, "Oscar");
     await loseCoupon(page, gone);
 
     await page.goto("/");
@@ -156,11 +183,11 @@ test("doesn't list a mistyped link", async ({ page }) => {
 
 test("lists the ten coupons opened last", async ({ page }) => {
     await couponWith(page, "Oscar");
-    for (let i = 0; i < 10; i++) await couponWith(page);
+    for (let i = 0; i < 10; i++) await couponWith(page, "Anna");
 
     await page.goto("/");
 
-    await expect(coupons(page)).toHaveText(Array(10).fill("Stryktipset v 52"));
+    await expect(coupons(page)).toHaveText(Array(10).fill("Stryktipset v 52 Anna"));
 });
 
 for (const [problem, script] of [
@@ -176,7 +203,7 @@ for (const [problem, script] of [
     test(`the start page works when the browser ${problem}`, async ({ page }) => {
         await page.addInitScript(script);
 
-        await couponWith(page);
+        await couponWith(page, "Oscar");
         await page.goto("/");
 
         await expect(page.getByRole("button", { name: "Skapa kupong" })).toBeVisible();
