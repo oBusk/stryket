@@ -65,6 +65,10 @@ export async function removeParticipant(page: Page, name: string) {
     return dialog;
 }
 
+/** What says what the numbers under the boxes are. It appears when the odds have arrived. */
+export const numbersExplanation = (page: Page) =>
+    page.getByText(/^Under rutorna står/).filter({ visible: true });
+
 /** The button for one sign of a match. */
 export function signButton(page: Page, match: string, sign: "1" | "X" | "2") {
     return signsOf(page, match).getByRole("button", { name: new RegExp(`^${sign}\\b`) });

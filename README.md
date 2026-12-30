@@ -46,6 +46,9 @@ can stop working without notice.
 Svenska Spel's API only has one of these answers at a time. The last two are for testing the
 other one, or for when the API can't be reached. They use the browser tests' fake Svenska Spel.
 
+`pnpm screenshots before` saves pictures of the app in `screenshots/before`. After a change,
+`pnpm screenshots --compare before` takes new ones and lists which differ.
+
 ## Deployment
 
 Hosted on [Cloudflare Workers](https://developers.cloudflare.com/workers/), configured in

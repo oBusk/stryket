@@ -8,6 +8,7 @@ import {
     join,
     matchArticle,
     NEWCASTLE,
+    numbersExplanation,
     onSave,
     removeParticipant,
     signButton,
@@ -45,7 +46,7 @@ for (const width of [360, 1280]) {
         const buttons = (match: number) => page.getByRole("article").nth(match).getByRole("button");
 
         releaseOdds();
-        await expect(page.getByText(/^Under rutorna står/).filter({ visible: true })).toBeVisible();
+        await expect(numbersExplanation(page)).toBeVisible();
         await expectInPlace("the odds have arrived");
 
         const saves = await holdSaves(page);
