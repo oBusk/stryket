@@ -4,6 +4,8 @@ import { defineConfig } from "oxlint";
 export default defineConfig({
     jsPlugins: ["eslint-plugin-solid", "eslint-plugin-better-tailwindcss"],
     ignorePatterns: ["dist", "worker-configuration.d.ts"],
+    // Warnings fail the run, so that they cannot pass CI unread.
+    options: { denyWarnings: true },
     settings: {
         ...solidV2.settings,
         // Where Tailwind's config lives (v4: the CSS file), so the rules know our theme.
